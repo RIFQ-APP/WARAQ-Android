@@ -261,7 +261,11 @@ class EditorViewModel(
                 val inspect = pdfEngine.inspectPdf(file)
                 _needsPassword.value = inspect.needsPassword
                 if (!inspect.needsPassword) {
-                    _outlineNodes.value = pdfEngine.extractOutline(file)
+                    if (file.length() <= 8L * 1024L * 1024L) {
+                        _outlineNodes.value = pdfEngine.extractOutline(file)
+                    } else {
+                        _outlineNodes.value = emptyList()
+                    }
                     refreshCurrentPageText(doc, _currentPageIndex.value)
                 }
             } else if (doc.extension !in listOf("jpg", "jpeg", "png", "webp")) {
@@ -334,7 +338,11 @@ class EditorViewModel(
                 val inspect = pdfEngine.inspectPdf(file)
                 _needsPassword.value = inspect.needsPassword
                 repository.updateDocumentMetadata(doc.copy(pageCount = inspect.pageCount.coerceAtLeast(1), hasPassword = false))
-                _outlineNodes.value = pdfEngine.extractOutline(file)
+                if (file.length() <= 8L * 1024L * 1024L) {
+                    _outlineNodes.value = pdfEngine.extractOutline(file)
+                } else {
+                    _outlineNodes.value = emptyList()
+                }
                 refreshCurrentPageText(doc, _currentPageIndex.value)
                 _toastMessage.value = "PDF unlocked"
             } else {
@@ -358,7 +366,14 @@ class EditorViewModel(
     private suspend fun refreshCurrentPageText(doc: DocumentEntity, pageIndex: Int) {
         if (doc.extension == "pdf") {
             val cached = repository.getAllPageTexts(documentId).firstOrNull { it.pageIndex == pageIndex }?.textContent
-            val txt = if (!cached.isNullOrBlank()) cached else pdfEngine.extractPageText(File(doc.filePath), pageIndex)
+            val pdfFile = File(doc.filePath)
+            val txt = if (!cached.isNullOrBlank()) {
+                cached
+            } else if (pdfFile.length() <= 8L * 1024L * 1024L) {
+                pdfEngine.extractPageText(pdfFile, pageIndex)
+            } else {
+                ""
+            }
             _currentPageText.value = txt
             if (txt.isNotBlank() && cached == null) {
                 repository.savePageTextCache(documentId, pageIndex, txt)
@@ -1176,7 +1191,14 @@ class EditorViewModel(
             }
             val existing = repository.getAllPageTexts(documentId)
             if (existing.isEmpty() && doc.extension == "pdf") {
-                val all = pdfEngine.extractAllPagesText(File(doc.filePath))
+                val pdfFile = File(doc.filePath)
+                if (pdfFile.length() > 8L * 1024L * 1024L) {
+                    _toastMessage.value = if (settings.value.language.code == "ar")
+                        "البحث النصي الشامل متوقف لهذا الملف الكبير لتجنب استهلاك الذاكرة"
+                    else "Full-text indexing is disabled for this large PDF to protect memory."
+                    return@launch
+                }
+                val all = pdfEngine.extractAllPagesText(pdfFile)
                 all.forEach { (idx, t) ->
                     if (t.isNotBlank()) repository.savePageTextCache(documentId, idx, t)
                 }
@@ -1441,11 +1463,16 @@ class EditorViewModel(
         val cached = repository.getAllPageTexts(documentId).map { it.pageIndex to it.textContent }
         if (cached.isNotEmpty()) return cached
         return if (doc.extension == "pdf") {
-            val extracted = pdfEngine.extractAllPagesText(File(doc.filePath))
-            extracted.forEach { (idx, text) ->
-                if (text.isNotBlank()) repository.savePageTextCache(documentId, idx, text)
+            val pdfFile = File(doc.filePath)
+            if (pdfFile.length() > 8L * 1024L * 1024L) {
+                emptyList()
+            } else {
+                val extracted = pdfEngine.extractAllPagesText(pdfFile)
+                extracted.forEach { (idx, text) ->
+                    if (text.isNotBlank()) repository.savePageTextCache(documentId, idx, text)
+                }
+                extracted
             }
-            extracted
         } else {
             _parsedSections.value.map { it.index to "${it.title}\n${it.plainText}" }
         }
