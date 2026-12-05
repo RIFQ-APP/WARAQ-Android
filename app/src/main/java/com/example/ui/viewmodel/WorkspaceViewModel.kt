@@ -271,10 +271,13 @@ class WorkspaceViewModel @JvmOverloads constructor(
                     scannedImagePdf = info.isLikelyScanned,
                     thumbnailPath = thumbPath
                 )
-                if (!info.needsPassword) {
+                // Full-document PDFBox text extraction loads the PDF object graph and can
+                // exhaust memory on large textbooks/scans. Index only small PDFs at import;
+                // large files remain readable and can be processed page-by-page on demand.
+                if (!info.needsPassword && localFile.length() <= 8L * 1024L * 1024L) {
                     val pagesText = pdfEngine.extractAllPagesText(localFile)
-                    pagesText.forEach { (idx, text) ->
-                        if (text.isNotBlank()) repository.savePageTextCache(docId, idx, text)
+                    pagesText.forEach { (idx, pageText) ->
+                        if (pageText.isNotBlank()) repository.savePageTextCache(docId, idx, pageText)
                     }
                 }
                 entity
