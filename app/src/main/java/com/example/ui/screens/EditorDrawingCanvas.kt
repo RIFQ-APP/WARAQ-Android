@@ -271,7 +271,7 @@ fun InteractivePdfPageSurface(
                                     }
                                 }
                                 EditorMainTool.SHAPES -> onAddShapeOrMarkAt(nx, ny, 0f, 0f)
-                                EditorMainTool.HIGHLIGHT -> onAddShapeOrMarkAt(nx, ny)
+                                EditorMainTool.HIGHLIGHT -> onAddShapeOrMarkAt(nx, ny, 0f, 0f)
                                 EditorMainTool.ERASER -> onEraseAt(nx, ny, false)
                                 EditorMainTool.SMART_ERASER -> onEraseAt(nx, ny, true)
                                 EditorMainTool.TEXT -> pendingPlacement = nx to ny
