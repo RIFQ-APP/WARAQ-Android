@@ -463,7 +463,7 @@ class EditorViewModel(
     fun eraseAt(pageIndex: Int, nx: Float, ny: Float, smartWholeStroke: Boolean) {
         if (!_isEditMode.value) return
         val before = _annotationsByPage.value[pageIndex] ?: PageAnnotations()
-        val threshold = 0.034f
+        val threshold = (_strokeWidth.value * 4.5f).coerceIn(0.012f, 0.09f)
         val remainingStrokes = if (_lockInkLayer.value) {
             before.strokes
         } else if (smartWholeStroke) {
