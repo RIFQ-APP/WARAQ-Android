@@ -855,9 +855,10 @@ fun EditorScreen(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .align(Alignment.TopCenter)
+                                        .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
-                                        .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 0.dp)
+                                        .padding(start = 10.dp, end = 10.dp, top = 0.dp, bottom = 8.dp)
+                                        .heightIn(max = 340.dp)
                                 ) {
                                     // Floating Lasso Cut/Copy/Paste Action Bar
                                     AnimatedVisibility(
@@ -926,6 +927,8 @@ fun EditorScreen(
                                             shadowElevation = 4.dp,
                                             modifier = Modifier
                                                 .fillMaxWidth()
+                                                .heightIn(max = 220.dp)
+                                                .verticalScroll(rememberScrollState())
                                                 .padding(bottom = 8.dp)
                                         ) {
                                             EditorSubToolBar(
@@ -1471,7 +1474,7 @@ private fun PdfDocumentViewport(
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (isEditMode) 142.dp else 12.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (isEditMode) 170.dp else 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 userScrollEnabled = !isEditMode || activeTool == EditorMainTool.HAND || activeTool == EditorMainTool.POINTER,
                 modifier = Modifier
@@ -1578,7 +1581,7 @@ private fun PdfDocumentViewport(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 10.dp, end = 10.dp, top = if (isEditMode) 142.dp else 10.dp, bottom = 32.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = if (isEditMode) 170.dp else 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
