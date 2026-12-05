@@ -94,7 +94,7 @@ class OcrAndImageEngine(private val context: Context) {
             return bestIndex to bestScore
         }
 
-        val (leftIndex, leftScore) = bestWindow(verticalEdges, 3, sampleW * 0.38f.toInt())
+        val (leftIndex, leftScore) = bestWindow(verticalEdges, 3, (sampleW * 0.38f).toInt())
         val (rightIndex, rightScore) = bestWindow(verticalEdges, (sampleW * 0.62f).toInt(), sampleW - 4)
         val (topIndex, topScore) = bestWindow(horizontalEdges, 3, (sampleH * 0.38f).toInt())
         val (bottomIndex, bottomScore) = bestWindow(horizontalEdges, (sampleH * 0.62f).toInt(), sampleH - 4)
