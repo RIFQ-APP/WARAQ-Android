@@ -17,6 +17,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -272,6 +274,9 @@ fun EditorScreen(
     var showPenSubBar by remember { mutableStateOf(false) }
     var showPageSorterStrip by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
+    val zoomTransformState = rememberTransformableState { zoomChange, _, _ ->
+        zoomScale = (zoomScale * zoomChange).coerceIn(0.75f, 4f)
+    }
     var readerFontSizeSp by remember { mutableFloatStateOf(17f) }
 
     val imagePicker = rememberLauncherForActivityResult(
@@ -660,6 +665,7 @@ fun EditorScreen(
                         .background(
                             if (nightMode) Color(0xFF0E1016) else MaterialTheme.colorScheme.background
                         )
+                        .transformable(state = zoomTransformState)
                 ) {
                     if (needsPassword) {
                         var pwdInput by remember { mutableStateOf("") }
@@ -838,10 +844,9 @@ fun EditorScreen(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .align(Alignment.BottomCenter)
+                                        .align(Alignment.TopCenter)
                                         .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                                        .padding(horizontal = 10.dp, top = 8.dp)
                                 ) {
                                     // Floating Lasso Cut/Copy/Paste Action Bar
                                     AnimatedVisibility(
@@ -1455,7 +1460,7 @@ private fun PdfDocumentViewport(
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 160.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (isEditMode) 142.dp else 12.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 userScrollEnabled = !isEditMode || activeTool == EditorMainTool.HAND || activeTool == EditorMainTool.POINTER,
                 modifier = Modifier
@@ -1505,7 +1510,7 @@ private fun PdfDocumentViewport(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 160.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = if (isEditMode) 142.dp else 12.dp, bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 InteractivePdfPageSurface(
@@ -1562,7 +1567,7 @@ private fun PdfDocumentViewport(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 160.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = if (isEditMode) 142.dp else 10.dp, bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
