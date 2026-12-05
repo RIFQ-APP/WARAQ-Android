@@ -752,7 +752,7 @@ fun EditorScreen(
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
-                                    .align(Alignment.TopEnd)
+                                    .align(Alignment.BottomEnd)
                                     .padding(10.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
