@@ -1893,6 +1893,14 @@ private fun EditorSubToolBar(
                     }
                 }
             }
+            EditorMainTool.ERASER, EditorMainTool.SMART_ERASER -> {
+                Text(
+                    text = if (strings.languageCode == "ar") "حجم الممحاة" else "Eraser size",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             EditorMainTool.COMMENTS -> {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -2047,7 +2055,7 @@ private fun EditorSubToolBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${strings.thickness}: ${(strokeWidth * 1000).toInt()}px",
+                    text = "${if (activeTool == EditorMainTool.ERASER || activeTool == EditorMainTool.SMART_ERASER) (if (strings.languageCode == "ar") "حجم الممحاة" else "Eraser size") else strings.thickness}: ${(strokeWidth * 1000).toInt()}px",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
