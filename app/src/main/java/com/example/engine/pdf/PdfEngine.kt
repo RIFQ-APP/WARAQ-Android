@@ -52,8 +52,10 @@ class PdfEngine(private val context: Context) {
 
     private val renderMutex = Mutex()
 
-    // Bounded in-memory LRU bitmap cache (max 24MB to protect low-RAM devices)
-    private val bitmapCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    // Keep rendered pages within a small fraction of the app heap on low-memory devices.
+    private val bitmapCache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 12L).coerceIn(4L * 1024 * 1024L, 16L * 1024 * 1024L).toInt()
+    ) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -63,6 +65,29 @@ class PdfEngine(private val context: Context) {
     }
 
     suspend fun inspectPdf(file: File, password: String? = null): PdfInspectResult = withContext(Dispatchers.IO) {
+        // PdfRenderer reads the document from its file descriptor. Avoid loading a very
+        // large PDF into PDFBox's object graph just to show the first page.
+        val rendererCount = getPageCountViaRenderer(file)
+        if (rendererCount <= 0) {
+            return@withContext PdfInspectResult(
+                pageCount = 0,
+                isEncrypted = false,
+                needsPassword = false,
+                isLikelyScanned = false
+            )
+        }
+
+        // Text sampling is optional metadata. On large files, skip it to avoid a
+        // second full-document allocation that can terminate the app on phones.
+        if (file.length() > 8L * 1024L * 1024L) {
+            return@withContext PdfInspectResult(
+                pageCount = rendererCount,
+                isEncrypted = false,
+                needsPassword = false,
+                isLikelyScanned = false
+            )
+        }
+
         runCatching {
             val doc = if (password.isNullOrEmpty()) PDDocument.load(file) else PDDocument.load(file, password)
             doc.use { pd ->
@@ -75,21 +100,18 @@ class PdfEngine(private val context: Context) {
                     }
                     stripper.getText(pd).trim()
                 } else ""
-                val isScanned = count > 0 && sampleText.length < 15
                 PdfInspectResult(
                     pageCount = count,
                     isEncrypted = encrypted,
                     needsPassword = false,
-                    isLikelyScanned = isScanned
+                    isLikelyScanned = count > 0 && sampleText.length < 15
                 )
             }
         }.getOrElse { err ->
             if (err is InvalidPasswordException) {
-                PdfInspectResult(pageCount = 0, isEncrypted = true, needsPassword = true, isLikelyScanned = false)
+                PdfInspectResult(pageCount = rendererCount, isEncrypted = true, needsPassword = true, isLikelyScanned = false)
             } else {
-                // Fallback to PdfRenderer count if PDFBox encounters non-standard trailer
-                val count = getPageCountViaRenderer(file)
-                PdfInspectResult(pageCount = count, isEncrypted = false, needsPassword = false, isLikelyScanned = false)
+                PdfInspectResult(pageCount = rendererCount, isEncrypted = false, needsPassword = false, isLikelyScanned = false)
             }
         }
     }
@@ -108,31 +130,56 @@ class PdfEngine(private val context: Context) {
         targetWidthPx: Int,
         isThumbnail: Boolean = false
     ): Bitmap? = withContext(Dispatchers.IO) {
-        val safeWidth = targetWidthPx.coerceIn(120, 2200)
+        val safeWidth = targetWidthPx.coerceIn(120, 1800)
         val cacheKey = "${file.absolutePath}#${file.lastModified()}#$pageIndex#$safeWidth#$isThumbnail"
         bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return@withContext it }
 
         renderMutex.withLock {
             bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return@withLock it }
             if (!file.exists()) return@withLock null
-            runCatching {
-                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).use { renderer ->
-                        if (pageIndex < 0 || pageIndex >= renderer.pageCount) return@use null
-                        renderer.openPage(pageIndex).use { page ->
-                            val aspect = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
-                            val w = safeWidth
-                            val h = (w * aspect).toInt().coerceAtLeast(1)
-                            val config = if (isThumbnail) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
-                            val bitmap = Bitmap.createBitmap(w, h, config)
-                            bitmap.eraseColor(Color.WHITE)
-                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            bitmapCache.put(cacheKey, bitmap)
-                            bitmap
-                        }
+
+            val preferredConfig = Bitmap.Config.RGB_565
+            val firstTry = renderPageAtWidth(file, pageIndex, safeWidth, preferredConfig)
+            val bitmap = firstTry ?: run {
+                // A large/complex page can exceed the remaining heap. Drop cached
+                // pages and retry at a lower resolution instead of crashing the app.
+                bitmapCache.evictAll()
+                renderPageAtWidth(file, pageIndex, (safeWidth * 0.65f).toInt().coerceAtLeast(480), Bitmap.Config.RGB_565)
+            }
+            if (bitmap != null) bitmapCache.put(cacheKey, bitmap)
+            bitmap
+        }
+    }
+
+    private fun renderPageAtWidth(
+        file: File,
+        pageIndex: Int,
+        targetWidthPx: Int,
+        config: Bitmap.Config
+    ): Bitmap? {
+        var allocated: Bitmap? = null
+        return try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    if (pageIndex !in 0 until renderer.pageCount) return null
+                    renderer.openPage(pageIndex).use { page ->
+                        val aspect = page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)
+                        val width = targetWidthPx.coerceIn(320, 1800)
+                        val height = (width * aspect).toInt().coerceIn(320, 2600)
+                        allocated = Bitmap.createBitmap(width, height, config)
+                        val bitmap = allocated ?: return null
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmap
                     }
                 }
-            }.getOrNull()
+            }
+        } catch (oom: OutOfMemoryError) {
+            allocated?.recycle()
+            null
+        } catch (_: Exception) {
+            allocated?.recycle()
+            null
         }
     }
 
