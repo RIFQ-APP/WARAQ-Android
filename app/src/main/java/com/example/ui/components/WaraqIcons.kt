@@ -393,16 +393,28 @@ fun DocumentCoverPreview(
                     )
                 }
             }
-            Surface(
-                color = accent.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(10.dp)
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    color = accent.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = ext.uppercase().take(4),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    text = ext.uppercase().take(4),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    text = doc.title.substringBeforeLast('.').take(30),
+                    color = Color(0xFF283548),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp)
                 )
             }
         }
