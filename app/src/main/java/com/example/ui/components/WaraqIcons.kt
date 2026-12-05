@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +35,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -44,7 +52,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.local.DocumentEntity
 import com.example.engine.formats.BlankPdfTemplate
+import com.example.engine.pdf.PdfEngine
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Signature brand emblem matching the Waraq adaptive launcher icon:
@@ -200,6 +211,16 @@ fun DocumentFormatThumb(
         else -> Color(0xFF475569)
     }
     val thumbFile = doc.thumbnailPath?.let { File(it) }
+    var renderedPdfThumb by remember(doc.id, doc.filePath, doc.thumbnailPath) {
+        mutableStateOf<Bitmap?>(null)
+    }
+    LaunchedEffect(doc.id, doc.filePath, doc.thumbnailPath, pdfEngine) {
+        if (ext == "pdf" && (thumbFile == null || !thumbFile.exists()) && pdfEngine != null) {
+            renderedPdfThumb = withContext(Dispatchers.IO) {
+                pdfEngine.renderPageBitmap(File(doc.filePath), 0, 420, isThumbnail = true)
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -310,7 +331,8 @@ fun DocumentFormatThumb(
 @Composable
 fun DocumentCoverPreview(
     doc: DocumentEntity,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pdfEngine: PdfEngine? = null
 ) {
     val ext = doc.extension.lowercase()
     val accent = when (ext) {
@@ -344,8 +366,15 @@ fun DocumentCoverPreview(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        } else if (renderedPdfThumb != null) {
+            Image(
+                bitmap = renderedPdfThumb!!.asImageBitmap(),
+                contentDescription = doc.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
-            // Samsung Notes clean lined-sheet preview for text/office/epub covers
+            // Samsung Notes clean lined-sheet preview for formats without a page thumbnail
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(color = Color(0xFFFCFBF8))
                 drawRect(
