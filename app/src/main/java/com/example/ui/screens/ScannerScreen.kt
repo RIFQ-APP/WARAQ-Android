@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.media.ExifInterface
+import android.widget.Toast
+import android.view.Surface
 import android.graphics.RectF
 import android.net.Uri
 import android.view.ViewGroup
@@ -284,16 +287,52 @@ fun ScannerScreen(
                                     ContextCompat.getMainExecutor(context),
                                     object : ImageCapture.OnImageSavedCallback {
                                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                                            val bmp = BitmapFactory.decodeFile(outFile.absolutePath)
-                                            outFile.delete()
-                                            if (bmp != null) {
-                                                pages.add(ScannedPageItem(bmp))
+                                            runCatching {
+                                                val decoded = BitmapFactory.decodeFile(outFile.absolutePath)
+                                                    ?: error("Image capture returned an unreadable image")
+                                                val orientation = ExifInterface(outFile.absolutePath).getAttributeInt(
+                                                    ExifInterface.TAG_ORIENTATION,
+                                                    ExifInterface.ORIENTATION_NORMAL
+                                                )
+                                                val matrix = Matrix()
+                                                when (orientation) {
+                                                    ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+                                                    ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+                                                    ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+                                                    ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+                                                    ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+                                                    ExifInterface.ORIENTATION_TRANSPOSE -> {
+                                                        matrix.postScale(-1f, 1f)
+                                                        matrix.postRotate(90f)
+                                                    }
+                                                    ExifInterface.ORIENTATION_TRANSVERSE -> {
+                                                        matrix.postScale(-1f, 1f)
+                                                        matrix.postRotate(270f)
+                                                    }
+                                                }
+                                                val upright = if (orientation == ExifInterface.ORIENTATION_NORMAL ||
+                                                    orientation == ExifInterface.ORIENTATION_UNDEFINED
+                                                ) decoded else Bitmap.createBitmap(
+                                                    decoded, 0, 0, decoded.width, decoded.height, matrix, true
+                                                ).also { if (it !== decoded) decoded.recycle() }
+                                                pages.add(ScannedPageItem(upright))
                                                 selectedIdx = pages.lastIndex
+                                            }.onFailure { error ->
+                                                Toast.makeText(
+                                                    context,
+                                                    error.localizedMessage ?: "تعذر قراءة الصورة الملتقطة",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
                                             }
+                                            outFile.delete()
                                         }
 
                                         override fun onError(exception: ImageCaptureException) {
-                                            // Fallback ignored gracefully
+                                            Toast.makeText(
+                                                context,
+                                                exception.localizedMessage ?: "تعذر التقاط الصفحة",
+                                                Toast.LENGTH_LONG
+                                            ).show()
                                         }
                                     }
                                 )
