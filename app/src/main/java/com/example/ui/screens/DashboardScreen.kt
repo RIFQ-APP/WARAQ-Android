@@ -133,6 +133,7 @@ import com.example.data.local.DocumentEntity
 import com.example.data.local.FolderEntity
 import com.example.data.local.StorageStats
 import com.example.engine.formats.BlankPdfTemplate
+import com.example.engine.pdf.PdfEngine
 import com.example.ui.components.DocumentCoverPreview
 import com.example.ui.components.DocumentFormatThumb
 import com.example.ui.components.PaperTemplateThumbnail
@@ -518,6 +519,7 @@ fun DashboardScreen(
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 RecentCarouselSection(
                                     recentDocs = recentDocuments,
+                                    pdfEngine = viewModel.pdfEngine,
                                     onOpenDocument = onOpenDocument
                                 )
                             }
@@ -525,6 +527,7 @@ fun DashboardScreen(
                         items(documents, key = { it.id }) { doc ->
                             SamsungNoteGridCard(
                                 doc = doc,
+                                pdfEngine = viewModel.pdfEngine,
                                 folders = folders,
                                 isTrash = selectedFilter == WorkspaceFilter.TRASH,
                                 onClick = { onOpenDocument(doc) },
@@ -933,6 +936,7 @@ fun DashboardScreen(
 @Composable
 private fun RecentCarouselSection(
     recentDocs: List<DocumentEntity>,
+    pdfEngine: PdfEngine,
     onOpenDocument: (DocumentEntity) -> Unit
 ) {
     val strings = LocalWaraqStrings.current
@@ -975,7 +979,7 @@ private fun RecentCarouselSection(
                     Column(modifier = Modifier.padding(8.dp)) {
                         DocumentCoverPreview(
                             doc = doc,
-                            pdfEngine = viewModel.pdfEngine,
+                            pdfEngine = pdfEngine,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(110.dp)
@@ -1177,6 +1181,7 @@ private fun WaraqDrawerContent(
 @Composable
 private fun SamsungNoteGridCard(
     doc: DocumentEntity,
+    pdfEngine: PdfEngine,
     folders: List<FolderEntity>,
     isTrash: Boolean,
     onClick: () -> Unit,
@@ -1210,7 +1215,7 @@ private fun SamsungNoteGridCard(
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Box {
-                DocumentCoverPreview(doc = doc, pdfEngine = viewModel.pdfEngine)
+                DocumentCoverPreview(doc = doc, pdfEngine = pdfEngine)
                 if (!isTrash) {
                     IconButton(
                         onClick = onFavorite,
