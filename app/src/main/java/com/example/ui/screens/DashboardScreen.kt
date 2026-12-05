@@ -975,6 +975,7 @@ private fun RecentCarouselSection(
                     Column(modifier = Modifier.padding(8.dp)) {
                         DocumentCoverPreview(
                             doc = doc,
+                            pdfEngine = viewModel.pdfEngine,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(110.dp)
@@ -1209,7 +1210,7 @@ private fun SamsungNoteGridCard(
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Box {
-                DocumentCoverPreview(doc = doc)
+                DocumentCoverPreview(doc = doc, pdfEngine = viewModel.pdfEngine)
                 if (!isTrash) {
                     IconButton(
                         onClick = onFavorite,
