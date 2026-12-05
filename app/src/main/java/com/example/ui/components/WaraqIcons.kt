@@ -211,16 +211,6 @@ fun DocumentFormatThumb(
         else -> Color(0xFF475569)
     }
     val thumbFile = doc.thumbnailPath?.let { File(it) }
-    var renderedPdfThumb by remember(doc.id, doc.filePath, doc.thumbnailPath) {
-        mutableStateOf<Bitmap?>(null)
-    }
-    LaunchedEffect(doc.id, doc.filePath, doc.thumbnailPath, pdfEngine) {
-        if (ext == "pdf" && (thumbFile == null || !thumbFile.exists()) && pdfEngine != null) {
-            renderedPdfThumb = withContext(Dispatchers.IO) {
-                pdfEngine.renderPageBitmap(File(doc.filePath), 0, 420, isThumbnail = true)
-            }
-        }
-    }
 
     Box(
         modifier = modifier
@@ -345,6 +335,16 @@ fun DocumentCoverPreview(
         else -> Color(0xFF475569)
     }
     val thumbFile = doc.thumbnailPath?.let { File(it) }
+    var renderedPdfThumb by remember(doc.id, doc.filePath, doc.thumbnailPath) {
+        mutableStateOf<Bitmap?>(null)
+    }
+    LaunchedEffect(doc.id, doc.filePath, doc.thumbnailPath, pdfEngine) {
+        if (ext == "pdf" && (thumbFile == null || !thumbFile.exists()) && pdfEngine != null) {
+            renderedPdfThumb = withContext(Dispatchers.IO) {
+                pdfEngine.renderPageBitmap(File(doc.filePath), 0, 420, isThumbnail = true)
+            }
+        }
+    }
 
     Box(
         modifier = modifier
