@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="waraq_docs" path="waraq_docs/" />
+    <files-path name="waraq_exports" path="waraq_exports/" />
+    <files-path name="waraq_audio" path="waraq_audio/" />
+    <cache-path name="waraq_cache" path="." />
+</paths>

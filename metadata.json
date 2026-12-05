@@ -1,0 +1,6 @@
+{
+  "name": "وَرَق | Waraq",
+  "description": "All-in-One Bilingual Arabic/English PDF, Document & Study Workspace — Your Documents, Your Way.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

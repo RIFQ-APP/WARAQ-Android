@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "SyncedWorkspaceDoc": {
+      "title": "SyncedWorkspaceDoc",
+      "description": "Cloud-synced document metadata, reading progress, and serialized annotations for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Document display title." },
+        "extension": { "type": "string", "description": "File extension (pdf, epub, docx, etc.)." },
+        "fileSizeBytes": { "type": "integer", "description": "Local file size in bytes." },
+        "pageCount": { "type": "integer", "description": "Total page count." },
+        "lastReadPage": { "type": "integer", "description": "Zero-based last read page index." },
+        "folderId": { "type": "string", "description": "Optional parent folder ID." },
+        "tags": { "type": "array", "description": "Up to 15 user tags." },
+        "favorite": { "type": "boolean", "description": "Whether document is starred." },
+        "trashed": { "type": "boolean", "description": "Whether document is in trash." },
+        "annotationsJson": { "type": "string", "description": "Serialized page annotations backup." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "title", "extension", "fileSizeBytes", "pageCount", "lastReadPage", "favorite", "trashed", "createdAt", "updatedAt"]
+    },
+    "SyncedFolder": {
+      "title": "SyncedFolder",
+      "description": "User workspace folder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "colorHex", "createdAt", "updatedAt"]
+    },
+    "SyncedStudyNote": {
+      "title": "SyncedStudyNote",
+      "description": "Study note, summary, definition, or formula linked to a document page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "pageIndex": { "type": "integer" },
+        "chapterTitle": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "noteType": { "type": "string", "enum": ["SUMMARY", "DEFINITION", "FORMULA", "CHAPTER_NOTE", "IMPORTANT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "documentId", "pageIndex", "title", "content", "noteType", "createdAt", "updatedAt"]
+    },
+    "SyncedFlashcard": {
+      "title": "SyncedFlashcard",
+      "description": "Study flashcard linked to a document page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "pageIndex": { "type": "integer" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "masteryLevel": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "documentId", "pageIndex", "front", "back", "masteryLevel", "createdAt", "updatedAt"]
+    },
+    "SyncedBookmark": {
+      "title": "SyncedBookmark",
+      "description": "Page bookmark linked to a document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "pageIndex": { "type": "integer" },
+        "label": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "documentId", "pageIndex", "label", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workspace_docs/{docId}": {
+      "schema": { "$ref": "#/entities/SyncedWorkspaceDoc" },
+      "description": "Per-user synced document metadata and annotation backups."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/SyncedFolder" },
+      "description": "Per-user workspace folders."
+    },
+    "/users/{userId}/study_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/SyncedStudyNote" },
+      "description": "Per-user study notes, summaries, and definitions."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/SyncedFlashcard" },
+      "description": "Per-user study flashcards."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/SyncedBookmark" },
+      "description": "Per-user page bookmarks."
+    }
+  }
+}
