@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -215,6 +216,7 @@ private fun PagesManagerPanel(
     val isAr = LocalWaraqLanguage.current.code == "ar"
     val selectedForExtract = remember { mutableStateListOf<Int>() }
     var paperSize by remember { mutableStateOf(PagePaperSize.A4) }
+    var pagePendingDelete by remember { mutableIntStateOf(-1) }
 
     val insertPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -253,7 +255,7 @@ private fun PagesManagerPanel(
                 )
                 if (doc.pageCount > 1) {
                     AssistChip(
-                        onClick = { viewModel.deletePage(currentPageIndex) },
+                        onClick = { pagePendingDelete = currentPageIndex },
                         label = { Text(strings.deletePage) },
                         leadingIcon = { Icon(Icons.Filled.Delete, null, Modifier.size(16.dp)) }
                     )
@@ -382,6 +384,28 @@ private fun PagesManagerPanel(
                 }
             }
         }
+    }
+
+    if (pagePendingDelete >= 0) {
+        AlertDialog(
+            onDismissRequest = { pagePendingDelete = -1 },
+            title = { Text(strings.deletePage) },
+            text = {
+                Text(
+                    if (isAr) "هل تريد حذف الصفحة رقم ${pagePendingDelete + 1}؟ لا يمكن التراجع عن هذا الإجراء." 
+                    else "Delete page ${pagePendingDelete + 1}? This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletePage(pagePendingDelete)
+                    pagePendingDelete = -1
+                }) { Text(strings.deletePage) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pagePendingDelete = -1 }) { Text(strings.cancel) }
+            }
+        )
     }
 }
 
