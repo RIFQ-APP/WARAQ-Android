@@ -1,11 +1,14 @@
 package com.example
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.fadeIn
@@ -31,6 +34,8 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,8 +49,12 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,6 +189,24 @@ private fun WaraqAppRoot(
     val context = LocalContext.current
     val strings = LocalWaraqStrings.current
     val navController = rememberNavController()
+    val filePromptPreferences = remember {
+        context.getSharedPreferences("waraq_file_access", Context.MODE_PRIVATE)
+    }
+    var showFileAccessPrompt by remember { mutableStateOf(false) }
+    val initialFilesPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        filePromptPreferences.edit().putBoolean("prompt_seen", true).apply()
+        showFileAccessPrompt = false
+        uris.forEach { uri -> viewModel.importExternalUri(uri) }
+    }
+    LaunchedEffect(initialExternalUri) {
+        if (initialExternalUri == null &&
+            !filePromptPreferences.getBoolean("prompt_seen", false)
+        ) {
+            showFileAccessPrompt = true
+        }
+    }
 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val filteredDocs by viewModel.filteredDocuments.collectAsStateWithLifecycle()
@@ -205,6 +232,41 @@ private fun WaraqAppRoot(
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             viewModel.clearStatusMessage()
         }
+    }
+
+    if (showFileAccessPrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                filePromptPreferences.edit().putBoolean("prompt_seen", true).apply()
+                showFileAccessPrompt = false
+            },
+            title = { Text(if (settings.language.code == "ar") "الوصول إلى ملفاتك" else "Access your files") },
+            text = {
+                Text(
+                    if (settings.language.code == "ar")
+                        "اختر الملفات التي تريد فتحها أو إضافتها إلى مكتبة WARAQ. يمكنك تخطي هذه الخطوة واختيار الملفات لاحقًا."
+                    else
+                        "Choose the documents you want to open or add to your WARAQ library. You can skip now and select files later."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    filePromptPreferences.edit().putBoolean("prompt_seen", true).apply()
+                    showFileAccessPrompt = false
+                    initialFilesPicker.launch(arrayOf("*/*"))
+                }) {
+                    Text(if (settings.language.code == "ar") "اختيار الملفات" else "Choose files")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    filePromptPreferences.edit().putBoolean("prompt_seen", true).apply()
+                    showFileAccessPrompt = false
+                }) {
+                    Text(if (settings.language.code == "ar") "لاحقًا" else "Not now")
+                }
+            }
+        )
     }
 
     LaunchedEffect(initialExternalUri) {
