@@ -857,7 +857,7 @@ fun EditorScreen(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, top = 8.dp)
+                                        .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 0.dp)
                                 ) {
                                     // Floating Lasso Cut/Copy/Paste Action Bar
                                     AnimatedVisibility(
