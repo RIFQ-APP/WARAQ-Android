@@ -433,6 +433,17 @@ fun EditorScreen(
                                 }
 
                                 IconButton(
+                                    onClick = { activePanel = EditorPanelTab.PAGES },
+                                    modifier = Modifier.size(36.dp).testTag("editor_pages_manager_btn")
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.GridView,
+                                        contentDescription = strings.pagesManager,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                IconButton(
                                     onClick = { showLayersDrawer = !showLayersDrawer },
                                     modifier = Modifier
                                         .size(38.dp)
