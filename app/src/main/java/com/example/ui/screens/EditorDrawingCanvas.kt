@@ -140,9 +140,26 @@ fun InteractivePdfPageSurface(
     LaunchedEffect(file.absolutePath, file.lastModified(), pageIndex, isImageFile) {
         pageBitmap = withContext(Dispatchers.IO) {
             if (isImageFile) {
-                BitmapFactory.decodeFile(file.absolutePath)
+                // Decode large scans/photos at a display-sized resolution. Decoding the
+                // original 40–100MB image can allocate hundreds of MB of pixel memory.
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, bounds)
+                var sample = 1
+                while (
+                    bounds.outWidth / sample > 1800 ||
+                    bounds.outHeight / sample > 2600 ||
+                    (bounds.outWidth / sample.toLong()) * (bounds.outHeight / sample.toLong()) > 4_500_000L
+                ) {
+                    sample *= 2
+                }
+                val options = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = false
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                runCatching { BitmapFactory.decodeFile(file.absolutePath, options) }.getOrNull()
             } else {
-                pdfEngine.renderPageBitmap(file, pageIndex, 1300, isThumbnail = false)
+                pdfEngine.renderPageBitmap(file, pageIndex, 1100, isThumbnail = false)
             }
         }
     }
