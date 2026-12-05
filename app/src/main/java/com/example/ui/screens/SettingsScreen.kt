@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
-import android.content.Intent
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,13 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -107,19 +102,6 @@ fun SettingsScreen(
 
     var showWipeConfirm by remember { mutableStateOf(false) }
     var editShortcutAction by remember { mutableStateOf<String?>(null) }
-
-    val importSettingsFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
-                viewModel.settingsStore.importSettingsJson(json)
-                    .onSuccess { Toast.makeText(context, "Settings imported", Toast.LENGTH_SHORT).show() }
-                    .onFailure { Toast.makeText(context, "Invalid JSON settings file", Toast.LENGTH_SHORT).show() }
-            }
-        }
-    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -472,34 +454,18 @@ fun SettingsScreen(
             }
         }
 
-        // Backup & Data Wipe
+        // Local workspace data controls. Privacy and account protections remain available above.
         item {
             SettingsCard(
-                title = strings.backupExportSettings,
+                title = if (isAr) "البيانات المحلية" else "Local data",
                 icon = Icons.Rounded.Lock,
                 accent = Color(0xFFBE123C)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = {
-                        scope.launch {
-                            val json = viewModel.settingsStore.exportSettingsJson()
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_TEXT, json)
-                            }
-                            context.startActivity(Intent.createChooser(sendIntent, strings.backupExportSettings))
-                        }
-                    }) {
-                        Icon(Icons.Rounded.Upload, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(strings.backupExportSettings)
-                    }
-                    OutlinedButton(onClick = { importSettingsFileLauncher.launch(arrayOf("application/json", "text/plain")) }) {
-                        Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(strings.backupImportSettings)
-                    }
-                }
+                Text(
+                    text = if (isAr) "حذف الملفات والملاحظات والبطاقات المحفوظة على هذا الجهاز." else "Remove locally stored documents, annotations, notes and flashcards from this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = { showWipeConfirm = true },
