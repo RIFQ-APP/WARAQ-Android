@@ -915,6 +915,8 @@ fun EditorScreen(
                                         activeTool == EditorMainTool.PEN ||
                                         activeTool == EditorMainTool.HIGHLIGHT ||
                                         activeTool == EditorMainTool.SHAPES ||
+                                        activeTool == EditorMainTool.ERASER ||
+                                        activeTool == EditorMainTool.SMART_ERASER ||
                                         activeTool == EditorMainTool.COMMENTS
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = showSecondary,
@@ -990,11 +992,11 @@ fun EditorScreen(
                                                 viewModel.selectMainTool(EditorMainTool.HIGHLIGHT)
                                             }
                                             ToolPill(Icons.Rounded.AutoFixNormal, strings.toolEraser, activeTool == EditorMainTool.ERASER) {
-                                                showPenSubBar = false
+                                                showPenSubBar = true
                                                 viewModel.selectMainTool(EditorMainTool.ERASER)
                                             }
                                             ToolPill(WaraqVectors.SmartEraser, strings.toolSmartEraser, activeTool == EditorMainTool.SMART_ERASER) {
-                                                showPenSubBar = false
+                                                showPenSubBar = true
                                                 viewModel.selectMainTool(EditorMainTool.SMART_ERASER)
                                             }
                                             ToolPill(WaraqVectors.LassoSelect, strings.toolLasso, activeTool == EditorMainTool.LASSO) {
