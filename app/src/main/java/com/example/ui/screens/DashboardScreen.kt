@@ -554,6 +554,7 @@ fun DashboardScreen(
                             item(key = "recent_carousel_header") {
                                 RecentCarouselSection(
                                     recentDocs = recentDocuments,
+                                    pdfEngine = viewModel.pdfEngine,
                                     onOpenDocument = onOpenDocument
                                 )
                             }
