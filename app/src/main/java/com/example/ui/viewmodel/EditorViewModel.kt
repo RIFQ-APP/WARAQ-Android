@@ -734,7 +734,7 @@ class EditorViewModel(
         applyPageAnnotations(pageIndex, before.copy(items = before.items.filterNot { it.id == itemId }))
     }
 
-    fun addShapeOrMarkAt(pageIndex: Int, nx: Float, ny: Float) {
+    fun addShapeOrMarkAt(pageIndex: Int, nx: Float, ny: Float, requestedWidth: Float = 0f, requestedHeight: Float = 0f) {
         if (!_isEditMode.value) return
         val item = when (_activeTool.value) {
             EditorMainTool.SHAPES -> {
@@ -748,8 +748,10 @@ class EditorViewModel(
                     EditorShapeKind.NUMBER_BADGE -> AnnotationItemType.NUMBER_BADGE
                 }
                 val num = if (type == AnnotationItemType.NUMBER_BADGE) nextBadgeNumber++ else 1
-                val w = if (type == AnnotationItemType.NUMBER_BADGE) 0.08f else 0.22f
-                val h = if (type == AnnotationItemType.NUMBER_BADGE) 0.06f else 0.09f
+                val defaultWidth = if (type == AnnotationItemType.NUMBER_BADGE) 0.08f else 0.22f
+                val defaultHeight = if (type == AnnotationItemType.NUMBER_BADGE) 0.06f else 0.09f
+                val w = if (requestedWidth > 0.015f) requestedWidth.coerceIn(0.025f, 0.95f) else defaultWidth
+                val h = if (requestedHeight > 0.015f) requestedHeight.coerceIn(0.02f, 0.95f) else defaultHeight
                 AnnotationItem(
                     type = type,
                     x = (nx - w / 2f).coerceIn(0.02f, 0.9f),
