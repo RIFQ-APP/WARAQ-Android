@@ -52,47 +52,70 @@ class OcrAndImageEngine(private val context: Context) {
      * using edge luminance gradients, returning normalized [0f..1f] coordinates.
      */
     fun detectDocumentBounds(bitmap: Bitmap): RectF {
-        val sampleW = 120
-        val sampleH = (bitmap.height.toFloat() / bitmap.width.coerceAtLeast(1) * sampleW).toInt().coerceIn(60, 180)
+        // Work on a small copy so edge analysis stays fast on mid-range phones.
+        val sampleW = 160
+        val sampleH = (bitmap.height.toFloat() / bitmap.width.coerceAtLeast(1) * sampleW)
+            .toInt().coerceIn(100, 260)
         val small = Bitmap.createScaledBitmap(bitmap, sampleW, sampleH, true)
         val pixels = IntArray(sampleW * sampleH)
         small.getPixels(pixels, 0, sampleW, 0, 0, sampleW, sampleH)
         small.recycle()
 
-        fun lum(idx: Int): Int {
-            val c = pixels[idx]
-            return ((c shr 16 and 0xFF) * 30 + (c shr 8 and 0xFF) * 59 + (c and 0xFF) * 11) / 100
+        fun luminance(x: Int, y: Int): Int {
+            val color = pixels[y * sampleW + x]
+            return ((color shr 16 and 0xFF) * 30 +
+                (color shr 8 and 0xFF) * 59 +
+                (color and 0xFF) * 11) / 100
         }
 
-        var minX = sampleW
-        var maxX = 0
-        var minY = sampleH
-        var maxY = 0
-        var strongEdges = 0
-
+        val verticalEdges = IntArray(sampleW)
+        val horizontalEdges = IntArray(sampleH)
         for (y in 2 until sampleH - 2) {
             for (x in 2 until sampleW - 2) {
-                val gx = abs(lum(y * sampleW + (x + 1)) - lum(y * sampleW + (x - 1)))
-                val gy = abs(lum((y + 1) * sampleW + x) - lum((y - 1) * sampleW + x))
-                if (gx + gy > 42) {
-                    strongEdges++
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    if (y < minY) minY = y
-                    if (y > maxY) maxY = y
-                }
+                val gx = abs(luminance(x + 1, y) - luminance(x - 1, y))
+                val gy = abs(luminance(x, y + 1) - luminance(x, y - 1))
+                if (gx > 34) verticalEdges[x]++
+                if (gy > 34) horizontalEdges[y]++
             }
         }
 
-        if (strongEdges < 20 || maxX - minX < sampleW / 4 || maxY - minY < sampleH / 4) {
-            return RectF(0.05f, 0.05f, 0.95f, 0.95f)
+        // Smooth the projections over 5 pixels to tolerate slightly skewed page edges.
+        fun bestWindow(scores: IntArray, from: Int, to: Int): Pair<Int, Int> {
+            var bestIndex = from.coerceIn(2, scores.lastIndex - 2)
+            var bestScore = 0
+            for (index in (from.coerceIn(2, scores.lastIndex - 2))..(to.coerceIn(2, scores.lastIndex - 2))) {
+                val score = scores[index - 2] + scores[index - 1] + scores[index] +
+                    scores[index + 1] + scores[index + 2]
+                if (score > bestScore) {
+                    bestScore = score
+                    bestIndex = index
+                }
+            }
+            return bestIndex to bestScore
         }
-        return RectF(
-            (minX.toFloat() / sampleW).coerceIn(0.02f, 0.4f),
-            (minY.toFloat() / sampleH).coerceIn(0.02f, 0.4f),
-            (maxX.toFloat() / sampleW).coerceIn(0.6f, 0.98f),
-            (maxY.toFloat() / sampleH).coerceIn(0.6f, 0.98f)
-        )
+
+        val (leftIndex, leftScore) = bestWindow(verticalEdges, 3, sampleW * 0.38f.toInt())
+        val (rightIndex, rightScore) = bestWindow(verticalEdges, (sampleW * 0.62f).toInt(), sampleW - 4)
+        val (topIndex, topScore) = bestWindow(horizontalEdges, 3, (sampleH * 0.38f).toInt())
+        val (bottomIndex, bottomScore) = bestWindow(horizontalEdges, (sampleH * 0.62f).toInt(), sampleH - 4)
+
+        val detectedLeft = if (leftScore >= sampleH * 0.12f) leftIndex.toFloat() / sampleW else 0.035f
+        val detectedRight = if (rightScore >= sampleH * 0.12f) rightIndex.toFloat() / sampleW else 0.965f
+        val detectedTop = if (topScore >= sampleW * 0.12f) topIndex.toFloat() / sampleH else 0.025f
+        val detectedBottom = if (bottomScore >= sampleW * 0.12f) bottomIndex.toFloat() / sampleH else 0.975f
+
+        val left = (detectedLeft - 0.012f).coerceIn(0.01f, 0.42f)
+        val right = (detectedRight + 0.012f).coerceIn(0.58f, 0.99f)
+        val top = (detectedTop - 0.012f).coerceIn(0.01f, 0.42f)
+        val bottom = (detectedBottom + 0.012f).coerceIn(0.58f, 0.99f)
+
+        // If edge evidence is weak or contradictory, retain nearly the whole photo
+        // rather than cutting off the page content based on text edges.
+        return if (right - left < 0.35f || bottom - top < 0.35f) {
+            RectF(0.02f, 0.02f, 0.98f, 0.98f)
+        } else {
+            RectF(left, top, right, bottom)
+        }
     }
 
     fun cropAndRotateBitmap(bitmap: Bitmap, normalizedCrop: RectF?, rotationDeg: Float): Bitmap {
