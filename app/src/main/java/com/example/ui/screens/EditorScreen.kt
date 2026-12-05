@@ -1434,7 +1434,7 @@ private fun PdfDocumentViewport(
     onMoveActiveLasso: (Float, Float) -> Unit,
     onUpdateItem: (Int, AnnotationItem) -> Unit,
     onDeleteItem: (Int, String) -> Unit,
-    onAddShapeOrMarkAt: (Int, Float, Float) -> Unit,
+    onAddShapeOrMarkAt: (Int, Float, Float, Float, Float) -> Unit,
     onAddCommentElement: (Int, Float, Float, AnnotationItemType, String, String, String, Boolean) -> Unit
 ) {
     val file = remember(doc.filePath) { File(doc.filePath) }
@@ -1494,7 +1494,7 @@ private fun PdfDocumentViewport(
                         onMoveActiveLasso = onMoveActiveLasso,
                         onUpdateItem = { item -> onUpdateItem(pIdx, item) },
                         onDeleteItem = { id -> onDeleteItem(pIdx, id) },
-                        onAddShapeOrMarkAt = { x, y -> onAddShapeOrMarkAt(pIdx, x, y) },
+                        onAddShapeOrMarkAt = { x, y, w, h -> onAddShapeOrMarkAt(pIdx, x, y, w, h) },
                         onAddCommentElement = { x, y, t, txt, url, sk, b -> onAddCommentElement(pIdx, x, y, t, txt, url, sk, b) }
                     )
                 }
@@ -1539,7 +1539,7 @@ private fun PdfDocumentViewport(
                     onMoveActiveLasso = onMoveActiveLasso,
                     onUpdateItem = { item -> onUpdateItem(currentPageIndex, item) },
                     onDeleteItem = { id -> onDeleteItem(currentPageIndex, id) },
-                    onAddShapeOrMarkAt = { x, y -> onAddShapeOrMarkAt(currentPageIndex, x, y) },
+                    onAddShapeOrMarkAt = { x, y, w, h -> onAddShapeOrMarkAt(currentPageIndex, x, y, w, h) },
                     onAddCommentElement = { x, y, t, txt, url, sk, b -> onAddCommentElement(currentPageIndex, x, y, t, txt, url, sk, b) },
                     modifier = Modifier.graphicsLayer(scaleX = zoomScale, scaleY = zoomScale)
                 )
@@ -1602,7 +1602,7 @@ private fun PdfDocumentViewport(
                         onMoveActiveLasso = onMoveActiveLasso,
                         onUpdateItem = { item -> onUpdateItem(leftIdx, item) },
                         onDeleteItem = { id -> onDeleteItem(leftIdx, id) },
-                        onAddShapeOrMarkAt = { x, y -> onAddShapeOrMarkAt(leftIdx, x, y) },
+                        onAddShapeOrMarkAt = { x, y, w, h -> onAddShapeOrMarkAt(leftIdx, x, y, w, h) },
                         onAddCommentElement = { x, y, t, txt, url, sk, b -> onAddCommentElement(leftIdx, x, y, t, txt, url, sk, b) },
                         modifier = Modifier.weight(1f)
                     )
@@ -1638,7 +1638,7 @@ private fun PdfDocumentViewport(
                             onMoveActiveLasso = onMoveActiveLasso,
                             onUpdateItem = { item -> onUpdateItem(rightIdx, item) },
                             onDeleteItem = { id -> onDeleteItem(rightIdx, id) },
-                            onAddShapeOrMarkAt = { x, y -> onAddShapeOrMarkAt(rightIdx, x, y) },
+                            onAddShapeOrMarkAt = { x, y, w, h -> onAddShapeOrMarkAt(rightIdx, x, y, w, h) },
                             onAddCommentElement = { x, y, t, txt, url, sk, b -> onAddCommentElement(rightIdx, x, y, t, txt, url, sk, b) },
                             modifier = Modifier.weight(1f)
                         )
