@@ -125,7 +125,7 @@ fun InteractivePdfPageSurface(
     onMoveActiveLasso: (Float, Float) -> Unit,
     onUpdateItem: (AnnotationItem) -> Unit,
     onDeleteItem: (String) -> Unit,
-    onAddShapeOrMarkAt: (Float, Float) -> Unit,
+    onAddShapeOrMarkAt: (Float, Float, Float, Float) -> Unit,
     onAddCommentElement: (Float, Float, AnnotationItemType, String, String, String, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -152,6 +152,8 @@ fun InteractivePdfPageSurface(
     var lassoDragEnd by remember { mutableStateOf<Offset?>(null) }
     var movingExistingLasso by remember { mutableStateOf(false) }
     var draggedItemId by remember { mutableStateOf<String?>(null) }
+    var shapeDragStart by remember { mutableStateOf<Offset?>(null) }
+    var shapeDragEnd by remember { mutableStateOf<Offset?>(null) }
 
     var pendingPlacement by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var editingItem by remember { mutableStateOf<AnnotationItem?>(null) }
@@ -268,7 +270,7 @@ fun InteractivePdfPageSurface(
                                         }
                                     }
                                 }
-                                EditorMainTool.SHAPES -> onAddShapeOrMarkAt(nx, ny)
+                                EditorMainTool.SHAPES -> onAddShapeOrMarkAt(nx, ny, 0f, 0f)
                                 EditorMainTool.HIGHLIGHT -> onAddShapeOrMarkAt(nx, ny)
                                 EditorMainTool.ERASER -> onEraseAt(nx, ny, false)
                                 EditorMainTool.SMART_ERASER -> onEraseAt(nx, ny, true)
@@ -314,6 +316,10 @@ fun InteractivePdfPageSurface(
                                             livePoints.clear()
                                             livePoints.add(StrokePoint(nx, ny, 0.7f))
                                         }
+                                    }
+                                    EditorMainTool.SHAPES -> {
+                                        shapeDragStart = Offset(nx, ny)
+                                        shapeDragEnd = Offset(nx, ny)
                                     }
                                     EditorMainTool.LASSO -> {
                                         val activeBox = pageLasso
@@ -361,6 +367,10 @@ fun InteractivePdfPageSurface(
                                         change.consume()
                                         onEraseAt(nx, ny, true)
                                     }
+                                    EditorMainTool.SHAPES -> {
+                                        change.consume()
+                                        shapeDragEnd = Offset(nx, ny)
+                                    }
                                     EditorMainTool.LASSO -> {
                                         change.consume()
                                         if (movingExistingLasso) {
@@ -385,6 +395,22 @@ fun InteractivePdfPageSurface(
                                 ) {
                                     onAddStroke(livePoints.toList())
                                 }
+                                if (activeTool == EditorMainTool.SHAPES) {
+                                    val start = shapeDragStart
+                                    val end = shapeDragEnd
+                                    if (start != null && end != null) {
+                                        val width = kotlin.math.abs(end.x - start.x)
+                                        val height = kotlin.math.abs(end.y - start.y)
+                                        if (width > 0.015f || height > 0.015f) {
+                                            onAddShapeOrMarkAt(
+                                                (start.x + end.x) / 2f,
+                                                (start.y + end.y) / 2f,
+                                                width.coerceAtLeast(0.025f),
+                                                height.coerceAtLeast(0.02f)
+                                            )
+                                        }
+                                    }
+                                }
                                 if (activeTool == EditorMainTool.LASSO && !movingExistingLasso) {
                                     val s = lassoDragStart
                                     val e = lassoDragEnd
@@ -400,11 +426,15 @@ fun InteractivePdfPageSurface(
                                 livePoints.clear()
                                 lassoDragStart = null
                                 lassoDragEnd = null
+                                shapeDragStart = null
+                                shapeDragEnd = null
                                 movingExistingLasso = false
                                 draggedItemId = null
                             },
                             onDragCancel = {
                                 livePoints.clear()
+                                shapeDragStart = null
+                                shapeDragEnd = null
                                 lassoDragStart = null
                                 lassoDragEnd = null
                                 movingExistingLasso = false
@@ -442,6 +472,27 @@ fun InteractivePdfPageSurface(
                         annotations = mergedAnnotations,
                         renderInk = showInkLayer,
                         renderItems = showAnnotationsLayer
+                    )
+                }
+
+                // Live size preview while dragging a shape.
+                val shapeStart = shapeDragStart
+                val shapeEnd = shapeDragEnd
+                if (activeTool == EditorMainTool.SHAPES && shapeStart != null && shapeEnd != null) {
+                    val left = minOf(shapeStart.x, shapeEnd.x) * size.width
+                    val top = minOf(shapeStart.y, shapeEnd.y) * size.height
+                    val width = kotlin.math.abs(shapeEnd.x - shapeStart.x) * size.width
+                    val height = kotlin.math.abs(shapeEnd.y - shapeStart.y) * size.height
+                    drawRect(
+                        color = Color(0xFF2563EB).copy(alpha = 0.12f),
+                        topLeft = Offset(left, top),
+                        size = Size(width, height)
+                    )
+                    drawRect(
+                        color = Color(0xFF2563EB),
+                        topLeft = Offset(left, top),
+                        size = Size(width, height),
+                        style = Stroke(width = 2.5f)
                     )
                 }
 
