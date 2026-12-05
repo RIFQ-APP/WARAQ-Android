@@ -467,13 +467,30 @@ class EditorViewModel(
         val remainingStrokes = if (_lockInkLayer.value) {
             before.strokes
         } else if (smartWholeStroke) {
-            before.strokes.filterNot { s ->
-                s.points.any { p -> hypot(p.x - nx, p.y - ny) < threshold }
+            before.strokes.filterNot { stroke ->
+                stroke.points.any { point -> hypot(point.x - nx, point.y - ny) < threshold }
             }
         } else {
-            before.strokes.mapNotNull { s ->
-                val filtered = s.points.filter { p -> hypot(p.x - nx, p.y - ny) >= threshold * 0.85f }
-                if (filtered.isEmpty()) null else s.copy(points = filtered)
+            // Split strokes at erased points. Simply filtering points makes the renderer
+            // reconnect the remaining points across the erased gap.
+            before.strokes.flatMap { stroke ->
+                val pieces = mutableListOf<com.example.data.annotations.DrawStroke>()
+                val currentPiece = mutableListOf<com.example.data.annotations.StrokePoint>()
+                fun flushPiece() {
+                    if (currentPiece.isNotEmpty()) {
+                        pieces += stroke.copy(points = currentPiece.toList())
+                        currentPiece.clear()
+                    }
+                }
+                stroke.points.forEach { point ->
+                    if (hypot(point.x - nx, point.y - ny) < threshold * 0.85f) {
+                        flushPiece()
+                    } else {
+                        currentPiece += point
+                    }
+                }
+                flushPiece()
+                pieces
             }
         }
         val remainingItems = before.items.filterNot { item ->
