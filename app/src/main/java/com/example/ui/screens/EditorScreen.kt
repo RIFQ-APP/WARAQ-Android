@@ -275,8 +275,11 @@ fun EditorScreen(
     var showPenSubBar by remember { mutableStateOf(false) }
     var showPageSorterStrip by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
-    val zoomTransformState = rememberTransformableState { zoomChange, _, _ ->
-        zoomScale = (zoomScale * zoomChange).coerceIn(0.75f, 4f)
+    var zoomPan by remember { mutableStateOf(Offset.Zero) }
+    val zoomTransformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val nextScale = (zoomScale * zoomChange).coerceIn(0.75f, 4f)
+        zoomScale = nextScale
+        zoomPan = if (nextScale <= 1f) Offset.Zero else zoomPan + panChange
     }
     var readerFontSizeSp by remember { mutableFloatStateOf(17f) }
 
@@ -1482,7 +1485,12 @@ private fun PdfDocumentViewport(
                 userScrollEnabled = !isEditMode || activeTool == EditorMainTool.HAND || activeTool == EditorMainTool.POINTER,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer(scaleX = zoomScale, scaleY = zoomScale)
+                    .graphicsLayer {
+                        scaleX = zoomScale
+                        scaleY = zoomScale
+                        translationX = zoomPan.x
+                        translationY = zoomPan.y
+                    }
             ) {
                 itemsIndexed((0 until pageCount).toList(), key = { _, p -> "${doc.id}_p$p" }) { _, pIdx ->
                     InteractivePdfPageSurface(
