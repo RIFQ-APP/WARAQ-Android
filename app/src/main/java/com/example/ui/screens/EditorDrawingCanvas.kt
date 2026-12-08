@@ -678,42 +678,55 @@ fun InteractivePdfPageSurface(
     editingItem?.let { item ->
         var txt by remember(item.id) { mutableStateOf(item.text) }
         var scaleW by remember(item.id) { mutableFloatStateOf(item.width) }
+        var scaleH by remember(item.id) { mutableFloatStateOf(item.height) }
+        var opacity by remember(item.id) { mutableFloatStateOf(item.alpha) }
         var rot by remember(item.id) { mutableFloatStateOf(item.rotationDeg) }
+        val maxWidth = (1f - item.x).coerceAtLeast(0.06f)
+        val maxHeight = (1f - item.y).coerceAtLeast(0.03f)
 
         AlertDialog(
             onDismissRequest = { editingItem = null },
             title = { Text(item.type.name.replace("_", " ")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (item.type != AnnotationItemType.IMAGE_OVERLAY && item.type != AnnotationItemType.SIGNATURE) {
                         OutlinedTextField(
                             value = txt,
                             onValueChange = { txt = it },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(if (LocalWaraqLanguage.current.code == "ar") "النص" else "Text") }
                         )
                     }
-                    Text("${strings.thickness} / Size: ${(scaleW * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                    Slider(
-                        value = scaleW,
-                        onValueChange = { scaleW = it },
-                        valueRange = 0.06f..0.88f
+                    Text(
+                        "${if (LocalWaraqLanguage.current.code == "ar") "العرض" else "Width"}: ${(scaleW * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium
                     )
+                    Slider(value = scaleW.coerceIn(0.06f, maxWidth), onValueChange = { scaleW = it }, valueRange = 0.06f..maxWidth)
+                    Text(
+                        "${if (LocalWaraqLanguage.current.code == "ar") "الارتفاع" else "Height"}: ${(scaleH * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Slider(value = scaleH.coerceIn(0.03f, maxHeight), onValueChange = { scaleH = it }, valueRange = 0.03f..maxHeight)
+                    Text(
+                        "${if (LocalWaraqLanguage.current.code == "ar") "الشفافية" else "Opacity"}: ${(opacity * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
                     Text("Rotation: ${rot.toInt()}°", style = MaterialTheme.typography.labelMedium)
-                    Slider(
-                        value = rot,
-                        onValueChange = { rot = it },
-                        valueRange = -180f..180f
-                    )
+                    Slider(value = rot, onValueChange = { rot = it }, valueRange = -180f..180f)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    val ratio = if (item.width > 0f) item.height / item.width else 0.5f
                     onUpdateItem(
                         item.copy(
                             text = txt,
-                            width = scaleW,
-                            height = (scaleW * ratio).coerceIn(0.03f, 0.7f),
+                            width = scaleW.coerceIn(0.06f, maxWidth),
+                            height = scaleH.coerceIn(0.03f, maxHeight),
+                            alpha = opacity,
                             rotationDeg = rot
                         )
                     )
