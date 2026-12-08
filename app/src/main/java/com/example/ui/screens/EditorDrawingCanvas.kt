@@ -684,6 +684,7 @@ fun InteractivePdfPageSurface(
         var opacity by remember(item.id) { mutableFloatStateOf(item.alpha) }
         var fontSize by remember(item.id) { mutableFloatStateOf(item.fontSizeSp) }
         var boldText by remember(item.id) { mutableStateOf(item.bold) }
+        var itemColor by remember(item.id) { mutableStateOf(item.colorArgb) }
         var rot by remember(item.id) { mutableFloatStateOf(item.rotationDeg) }
         val maxWidth = (1f - item.x).coerceAtLeast(0.06f)
         val maxHeight = (1f - item.y).coerceAtLeast(0.03f)
@@ -735,6 +736,13 @@ fun InteractivePdfPageSurface(
                             onClick = { boldText = !boldText },
                             label = { Text(if (LocalWaraqLanguage.current.code == "ar") "خط عريض" else "Bold") }
                         )
+                        Text(if (LocalWaraqLanguage.current.code == "ar") "لون النص" else "Text color")
+                        val textColors = listOf(0xFF111827L to "Black", 0xFF1D4ED8L to "Blue", 0xFFDC2626L to "Red", 0xFF15803DL to "Green", 0xFF7E22CEL to "Purple", 0xFFEA580CL to "Orange")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            textColors.forEach { (argb, label) ->
+                                FilterChip(selected = itemColor == argb, onClick = { itemColor = argb }, label = { Text(label) })
+                            }
+                        }
                     }
                     Text("Rotation: ${rot.toInt()}°", style = MaterialTheme.typography.labelMedium)
                     Slider(value = rot, onValueChange = { rot = it }, valueRange = -180f..180f)
@@ -750,6 +758,7 @@ fun InteractivePdfPageSurface(
                             alpha = opacity,
                             fontSizeSp = fontSize,
                             bold = boldText,
+                            colorArgb = itemColor,
                             rotationDeg = rot
                         )
                     )
