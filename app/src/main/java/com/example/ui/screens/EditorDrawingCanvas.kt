@@ -176,6 +176,7 @@ fun InteractivePdfPageSurface(
 
     var pendingPlacement by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var editingItem by remember { mutableStateOf<AnnotationItem?>(null) }
+    var selectedItemId by remember { mutableStateOf<String?>(null) }
 
     val aspectRatio = remember(pageBitmap) {
         val b = pageBitmap
@@ -270,6 +271,7 @@ fun InteractivePdfPageSurface(
                                     val hit = annotations.items.lastOrNull { item ->
                                         nx in item.x..(item.x + item.width) && ny in item.y..(item.y + item.height)
                                     }
+                                    selectedItemId = hit?.id
                                     if (hit != null) {
                                         when (hit.type) {
                                             AnnotationItemType.CHECKBOX -> {
@@ -492,6 +494,34 @@ fun InteractivePdfPageSurface(
                         renderInk = showInkLayer,
                         renderItems = showAnnotationsLayer
                     )
+                    if (showAnnotationsLayer && selectedItemId != null) {
+                        annotations.items.firstOrNull { it.id == selectedItemId }?.let { selected ->
+                            val left = selected.x * size.width
+                            val top = selected.y * size.height
+                            val right = left + selected.width * size.width
+                            val bottom = top + selected.height * size.height
+                            val selectionPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                color = android.graphics.Color.rgb(37, 99, 235)
+                                style = android.graphics.Paint.Style.STROKE
+                                strokeWidth = 2.dp.toPx()
+                                pathEffect = android.graphics.DashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()), 0f)
+                            }
+                            canvas.nativeCanvas.drawRoundRect(left, top, right, bottom, 5.dp.toPx(), 5.dp.toPx(), selectionPaint)
+                            val handlePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                color = android.graphics.Color.WHITE
+                                style = android.graphics.Paint.Style.FILL
+                            }
+                            val handleBorder = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                color = android.graphics.Color.rgb(37, 99, 235)
+                                style = android.graphics.Paint.Style.STROKE
+                                strokeWidth = 2.dp.toPx()
+                            }
+                            listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom)).forEach { point ->
+                                canvas.nativeCanvas.drawCircle(point.x, point.y, 5.dp.toPx(), handlePaint)
+                                canvas.nativeCanvas.drawCircle(point.x, point.y, 5.dp.toPx(), handleBorder)
+                            }
+                        }
+                    }
                 }
 
                 // Live size preview while dragging a shape.
