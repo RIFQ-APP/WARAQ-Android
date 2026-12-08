@@ -682,6 +682,8 @@ fun InteractivePdfPageSurface(
         var scaleW by remember(item.id) { mutableFloatStateOf(item.width) }
         var scaleH by remember(item.id) { mutableFloatStateOf(item.height) }
         var opacity by remember(item.id) { mutableFloatStateOf(item.alpha) }
+        var fontSize by remember(item.id) { mutableFloatStateOf(item.fontSizeSp) }
+        var boldText by remember(item.id) { mutableStateOf(item.bold) }
         var rot by remember(item.id) { mutableFloatStateOf(item.rotationDeg) }
         val maxWidth = (1f - item.x).coerceAtLeast(0.06f)
         val maxHeight = (1f - item.y).coerceAtLeast(0.03f)
@@ -717,6 +719,23 @@ fun InteractivePdfPageSurface(
                         style = MaterialTheme.typography.labelMedium
                     )
                     Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
+                    if (item.type == AnnotationItemType.TEXT_BOX ||
+                        item.type == AnnotationItemType.STICKY_NOTE ||
+                        item.type == AnnotationItemType.SIDE_COMMENT ||
+                        item.type == AnnotationItemType.HYPERLINK ||
+                        item.type == AnnotationItemType.ORIGINAL_TEXT_EDIT
+                    ) {
+                        Text(
+                            "${if (LocalWaraqLanguage.current.code == "ar") "حجم الخط" else "Font size"}: ${fontSize.toInt()} sp",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 8f..48f)
+                        FilterChip(
+                            selected = boldText,
+                            onClick = { boldText = !boldText },
+                            label = { Text(if (LocalWaraqLanguage.current.code == "ar") "خط عريض" else "Bold") }
+                        )
+                    }
                     Text("Rotation: ${rot.toInt()}°", style = MaterialTheme.typography.labelMedium)
                     Slider(value = rot, onValueChange = { rot = it }, valueRange = -180f..180f)
                 }
@@ -729,6 +748,8 @@ fun InteractivePdfPageSurface(
                             width = scaleW.coerceIn(0.06f, maxWidth),
                             height = scaleH.coerceIn(0.03f, maxHeight),
                             alpha = opacity,
+                            fontSizeSp = fontSize,
+                            bold = boldText,
                             rotationDeg = rot
                         )
                     )
