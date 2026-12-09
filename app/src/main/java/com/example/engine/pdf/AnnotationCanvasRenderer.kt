@@ -118,6 +118,7 @@ object AnnotationCanvasRenderer {
             InkToolType.HIGHLIGHTER -> (stroke.alpha * 0.38f).coerceIn(0.1f, 0.7f)
             InkToolType.PENCIL -> (stroke.alpha * 0.76f).coerceIn(0.15f, 1f)
             InkToolType.CRAYON -> (stroke.alpha * 0.88f).coerceIn(0.2f, 1f)
+            InkToolType.CALLIGRAPHY -> stroke.alpha.coerceIn(0.1f, 1f)
             else -> stroke.alpha.coerceIn(0.1f, 1f)
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -129,6 +130,7 @@ object AnnotationCanvasRenderer {
             val mult = when (stroke.tool) {
                 InkToolType.HIGHLIGHTER -> 3.0f
                 InkToolType.CRAYON -> 1.85f
+                InkToolType.CALLIGRAPHY -> 1.35f
                 InkToolType.PENCIL -> 0.78f
                 else -> 1.0f
             }
@@ -146,6 +148,16 @@ object AnnotationCanvasRenderer {
         }
 
         when (stroke.tool) {
+            InkToolType.CALLIGRAPHY -> {
+                // A broad nib impression with pressure-responsive width, suitable for lettering.
+                for (i in 0 until stroke.points.size - 1) {
+                    val p0 = stroke.points[i]
+                    val p1 = stroke.points[i + 1]
+                    val pressure = ((p0.pressure + p1.pressure) / 2f).coerceIn(0.2f, 1.5f)
+                    paint.strokeWidth = (stroke.widthNorm * w * (0.9f + pressure * 0.9f) * 1.35f).coerceAtLeast(1.8f)
+                    canvas.drawLine(p0.x * w, p0.y * h, p1.x * w, p1.y * h, paint)
+                }
+            }
             InkToolType.INK_PEN -> {
                 // Smooth quadratic fountain pen curves with natural pressure tapering
                 for (i in 0 until stroke.points.size - 1) {
