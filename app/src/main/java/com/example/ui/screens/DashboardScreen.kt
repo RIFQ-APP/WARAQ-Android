@@ -515,6 +515,19 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        if (selectedFilter == WorkspaceFilter.ALL && searchQuery.isBlank()) {
+                            val pinnedDocs = documents.filter { it.favorite }
+                            if (pinnedDocs.isNotEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    RecentCarouselSection(
+                                        recentDocs = pinnedDocs,
+                                        pdfEngine = viewModel.pdfEngine,
+                                        onOpenDocument = onOpenDocument,
+                                        sectionTitle = strings.favorites
+                                    )
+                                }
+                            }
+                        }
                         if (recentDocuments.isNotEmpty() && selectedFilter == WorkspaceFilter.ALL && searchQuery.isBlank()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 RecentCarouselSection(
@@ -550,6 +563,19 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        if (selectedFilter == WorkspaceFilter.ALL && searchQuery.isBlank()) {
+                            val pinnedDocs = documents.filter { it.favorite }
+                            if (pinnedDocs.isNotEmpty()) {
+                                item(key = "pinned_carousel_header") {
+                                    RecentCarouselSection(
+                                        recentDocs = pinnedDocs,
+                                        pdfEngine = viewModel.pdfEngine,
+                                        onOpenDocument = onOpenDocument,
+                                        sectionTitle = strings.favorites
+                                    )
+                                }
+                            }
+                        }
                         if (recentDocuments.isNotEmpty() && selectedFilter == WorkspaceFilter.ALL && searchQuery.isBlank()) {
                             item(key = "recent_carousel_header") {
                                 RecentCarouselSection(
@@ -938,7 +964,8 @@ fun DashboardScreen(
 private fun RecentCarouselSection(
     recentDocs: List<DocumentEntity>,
     pdfEngine: PdfEngine,
-    onOpenDocument: (DocumentEntity) -> Unit
+    onOpenDocument: (DocumentEntity) -> Unit,
+    sectionTitle: String = LocalWaraqStrings.current.recentFiles
 ) {
     val strings = LocalWaraqStrings.current
     Column(
@@ -958,7 +985,7 @@ private fun RecentCarouselSection(
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = strings.recentFiles,
+                text = sectionTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
