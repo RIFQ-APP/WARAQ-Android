@@ -375,9 +375,12 @@ fun InteractivePdfPageSurface(
                                 }
                                 when (activeTool) {
                                     EditorMainTool.PEN, EditorMainTool.HIGHLIGHT -> {
-                                        if (!lockInkLayer) {
+                                        if (change.type == PointerType.Stylus && !lockInkLayer) {
                                             change.consume()
                                             livePoints.add(StrokePoint(nx, ny, pressure))
+                                        } else if (change.type != PointerType.Stylus) {
+                                            // Finger input is reserved for navigation; only a stylus can create ink.
+                                            livePoints.clear()
                                         }
                                     }
                                     EditorMainTool.ERASER -> {
