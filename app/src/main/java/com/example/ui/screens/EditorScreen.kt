@@ -917,13 +917,7 @@ fun EditorScreen(
                                     }
 
                                     // Animated Secondary Control Bar above Dock
-                                    val showSecondary = showPenSubBar ||
-                                        activeTool == EditorMainTool.PEN ||
-                                        activeTool == EditorMainTool.HIGHLIGHT ||
-                                        activeTool == EditorMainTool.SHAPES ||
-                                        activeTool == EditorMainTool.ERASER ||
-                                        activeTool == EditorMainTool.SMART_ERASER ||
-                                        activeTool == EditorMainTool.COMMENTS
+                                    val showSecondary = showPenSubBar
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = showSecondary,
                                         enter = fadeIn() + slideInVertically { it / 2 },
@@ -994,15 +988,15 @@ fun EditorScreen(
                                                 selected = activeTool == EditorMainTool.HIGHLIGHT,
                                                 inkDotColor = Color(strokeColor).copy(alpha = 0.65f)
                                             ) {
-                                                showPenSubBar = true
+                                                showPenSubBar = if (activeTool == EditorMainTool.HIGHLIGHT) !showPenSubBar else true
                                                 viewModel.selectMainTool(EditorMainTool.HIGHLIGHT)
                                             }
                                             ToolPill(Icons.Rounded.AutoFixNormal, strings.toolEraser, activeTool == EditorMainTool.ERASER) {
-                                                showPenSubBar = true
+                                                showPenSubBar = if (activeTool == EditorMainTool.ERASER) !showPenSubBar else true
                                                 viewModel.selectMainTool(EditorMainTool.ERASER)
                                             }
                                             ToolPill(WaraqVectors.SmartEraser, strings.toolSmartEraser, activeTool == EditorMainTool.SMART_ERASER) {
-                                                showPenSubBar = true
+                                                showPenSubBar = if (activeTool == EditorMainTool.SMART_ERASER) !showPenSubBar else true
                                                 viewModel.selectMainTool(EditorMainTool.SMART_ERASER)
                                             }
                                             ToolPill(WaraqVectors.LassoSelect, strings.toolLasso, activeTool == EditorMainTool.LASSO) {
@@ -1010,7 +1004,7 @@ fun EditorScreen(
                                                 viewModel.selectMainTool(EditorMainTool.LASSO)
                                             }
                                             ToolPill(Icons.Rounded.Category, strings.toolShapes, activeTool == EditorMainTool.SHAPES) {
-                                                showPenSubBar = true
+                                                showPenSubBar = if (activeTool == EditorMainTool.SHAPES) !showPenSubBar else true
                                                 viewModel.selectMainTool(EditorMainTool.SHAPES)
                                             }
                                             ToolPill(Icons.Rounded.TextFields, strings.toolText, activeTool == EditorMainTool.TEXT) {
@@ -1018,7 +1012,7 @@ fun EditorScreen(
                                                 viewModel.selectMainTool(EditorMainTool.TEXT)
                                             }
                                             ToolPill(WaraqVectors.StickyNoteFold, strings.toolComments, activeTool == EditorMainTool.COMMENTS) {
-                                                showPenSubBar = true
+                                                showPenSubBar = if (activeTool == EditorMainTool.COMMENTS) !showPenSubBar else true
                                                 viewModel.selectMainTool(EditorMainTool.COMMENTS)
                                             }
                                             ToolPill(Icons.Rounded.AddPhotoAlternate, strings.toolImage, false) {
