@@ -503,7 +503,7 @@ fun InteractivePdfPageSurface(
                             val selectionPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                                 color = android.graphics.Color.rgb(37, 99, 235)
                                 style = android.graphics.Paint.Style.STROKE
-                                strokeWidth = 2.dp.toPx()
+                                setStrokeWidth(2.dp.toPx())
                                 pathEffect = android.graphics.DashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()), 0f)
                             }
                             canvas.nativeCanvas.drawRoundRect(left, top, right, bottom, 5.dp.toPx(), 5.dp.toPx(), selectionPaint)
