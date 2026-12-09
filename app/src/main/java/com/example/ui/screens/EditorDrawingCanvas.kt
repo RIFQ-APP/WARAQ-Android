@@ -501,20 +501,20 @@ fun InteractivePdfPageSurface(
                             val right = left + selected.width * size.width
                             val bottom = top + selected.height * size.height
                             val selectionPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                color = android.graphics.Color.rgb(37, 99, 235)
+                                setColor(android.graphics.Color.rgb(37, 99, 235))
                                 style = android.graphics.Paint.Style.STROKE
                                 setStrokeWidth(2.dp.toPx())
                                 pathEffect = android.graphics.DashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()), 0f)
                             }
                             canvas.nativeCanvas.drawRoundRect(left, top, right, bottom, 5.dp.toPx(), 5.dp.toPx(), selectionPaint)
                             val handlePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                color = android.graphics.Color.WHITE
+                                setColor(android.graphics.Color.WHITE)
                                 style = android.graphics.Paint.Style.FILL
                             }
                             val handleBorder = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                                 color = android.graphics.Color.rgb(37, 99, 235)
                                 style = android.graphics.Paint.Style.STROKE
-                                strokeWidth = 2.dp.toPx()
+                                setStrokeWidth(2.dp.toPx())
                             }
                             listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom)).forEach { point ->
                                 canvas.nativeCanvas.drawCircle(point.x, point.y, 5.dp.toPx(), handlePaint)
