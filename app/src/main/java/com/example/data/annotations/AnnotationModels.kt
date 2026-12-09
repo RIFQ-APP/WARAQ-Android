@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 enum class InkToolType {
-    FREEHAND, INK_PEN, PENCIL, HIGHLIGHTER, CRAYON
+    FREEHAND, INK_PEN, PENCIL, HIGHLIGHTER, CRAYON, CALLIGRAPHY
 }
 
 data class StrokePoint(
