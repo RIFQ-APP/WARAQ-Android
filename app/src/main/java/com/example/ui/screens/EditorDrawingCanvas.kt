@@ -375,12 +375,11 @@ fun InteractivePdfPageSurface(
                                 }
                                 when (activeTool) {
                                     EditorMainTool.PEN, EditorMainTool.HIGHLIGHT -> {
-                                        if (change.type == PointerType.Stylus && !lockInkLayer) {
+                                        // In pen/highlighter mode, allow both finger and stylus input.
+                                        // Navigation remains available through the dedicated Hand tool.
+                                        if (!lockInkLayer) {
                                             change.consume()
                                             livePoints.add(StrokePoint(nx, ny, pressure))
-                                        } else if (change.type != PointerType.Stylus) {
-                                            // Finger input is reserved for navigation; only a stylus can create ink.
-                                            livePoints.clear()
                                         }
                                     }
                                     EditorMainTool.ERASER -> {
