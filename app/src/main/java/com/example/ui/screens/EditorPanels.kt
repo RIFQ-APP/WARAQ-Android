@@ -606,6 +606,8 @@ private fun StudyAndVoicePanel(
     val strings = LocalWaraqStrings.current
     val isAr = LocalWaraqLanguage.current.code == "ar"
     val context = LocalContext.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val panelMaxHeight = if (configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 280.dp else 480.dp
 
     var noteTitle by remember { mutableStateOf("") }
     var noteContent by remember { mutableStateOf("") }
@@ -622,7 +624,7 @@ private fun StudyAndVoicePanel(
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.heightIn(max = 480.dp)
+        modifier = Modifier.heightIn(max = panelMaxHeight)
     ) {
         item {
             // Voice recording control
@@ -829,7 +831,7 @@ private fun AiAssistantPanel(
             AssistChip(onClick = { viewModel.generateAiFlashcards(currentPageOnly) }, label = { Text(strings.aiGenerateFlashcards) })
             AssistChip(onClick = { viewModel.generateAiMcqQuiz(currentPageOnly) }, label = { Text(strings.aiGenerateQuestions) })
             AssistChip(onClick = { viewModel.runOcrOnCurrentPage(useCloudArabic = false) }, label = { Text("OCR (Offline EN)") })
-            AssistChip(onClick = { viewModel.runOcrOnCurrentPage(useCloudArabic = true) }, label = { Text("OCR (Arabic AI)") })
+            AssistChip(onClick = { viewModel.runOcrOnCurrentPage(useCloudArabic = true) }, label = { Text(if (isAr) "استخراج الكتابة اليدوية" else "Handwriting OCR") })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
