@@ -198,6 +198,7 @@ fun EditorScreen(
     val context = LocalContext.current
     val strings = LocalWaraqStrings.current
     val isAr = LocalWaraqLanguage.current.code == "ar"
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     val aiService = remember { WaraqAiService() }
     val viewModel = remember(documentId) {
@@ -356,11 +357,18 @@ fun EditorScreen(
                                     }
                                 ) {
                                     Text(
-                                        text = "${currentPageIndex + 1}/${currentDoc.pageCount.coerceAtLeast(1)} ▾",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                        androidx.compose.animation.AnimatedContent(
+                                            targetState = currentPageIndex,
+                                            transitionSpec = { fadeIn() + slideInVertically { it / 3 } togetherWith fadeOut() + slideOutVertically { -it / 3 } },
+                                            label = "current-page-indicator"
+                                        ) { pageIndex ->
+                                            Text(
+                                                text = "${pageIndex + 1}/${currentDoc.pageCount.coerceAtLeast(1)} ▾",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     Text(
                                         text = "• ${if (hasUnsavedChanges) strings.saving else strings.saved}",
                                         style = MaterialTheme.typography.labelSmall,
@@ -893,7 +901,7 @@ fun EditorScreen(
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
                                         .padding(start = 10.dp, end = 10.dp, top = 0.dp, bottom = 8.dp)
-                                        .heightIn(max = 340.dp)
+                                        .heightIn(max = if (isLandscape) 220.dp else 340.dp)
                                 ) {
                                     // Floating Lasso Cut/Copy/Paste Action Bar
                                     AnimatedVisibility(
