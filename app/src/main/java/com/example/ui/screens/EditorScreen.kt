@@ -279,6 +279,7 @@ fun EditorScreen(
     var showLayersDrawer by remember { mutableStateOf(false) }
     var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
     var showPenSubBar by remember { mutableStateOf(false) }
+    var activeDockGroup by remember { mutableStateOf("draw") }
     var showPageSorterStrip by remember { mutableStateOf(false) }
     var draggedPageIndex by remember { mutableIntStateOf(-1) }
     var pageDragOffsetX by remember { mutableFloatStateOf(0f) }
@@ -995,76 +996,104 @@ fun EditorScreen(
                                         }
                                     }
 
-                                    // Main Smart Stationery Dock
+                                    // Main Smart Stationery Dock — grouped tools keep the editor compact and discoverable.
                                     Surface(
                                         shape = RoundedCornerShape(22.dp),
                                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
                                         shadowElevation = 5.dp,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .horizontalScroll(rememberScrollState())
-                                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                                            verticalArrangement = Arrangement.spacedBy(7.dp)
                                         ) {
-                                            ToolPill(
-                                                icon = WaraqVectors.FountainNib,
-                                                label = strings.toolPen,
-                                                selected = activeTool == EditorMainTool.PEN,
-                                                inkDotColor = Color(strokeColor)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.PEN) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.PEN)
+                                                FilterChip(
+                                                    selected = activeDockGroup == "draw",
+                                                    onClick = { activeDockGroup = "draw" },
+                                                    label = { Text(if (isAr) "الرسم" else "Draw") }
+                                                )
+                                                FilterChip(
+                                                    selected = activeDockGroup == "edit",
+                                                    onClick = { activeDockGroup = "edit" },
+                                                    label = { Text(if (isAr) "تحديد وتحرير" else "Edit") }
+                                                )
+                                                FilterChip(
+                                                    selected = activeDockGroup == "insert",
+                                                    onClick = { activeDockGroup = "insert" },
+                                                    label = { Text(if (isAr) "إدراج" else "Insert") }
+                                                )
+                                                FilterChip(
+                                                    selected = activeDockGroup == "navigate",
+                                                    onClick = { activeDockGroup = "navigate" },
+                                                    label = { Text(if (isAr) "تنقّل" else "Navigate") }
+                                                )
                                             }
-                                            ToolPill(
-                                                icon = WaraqVectors.HighlighterTip,
-                                                label = strings.toolHighlight,
-                                                selected = activeTool == EditorMainTool.HIGHLIGHT,
-                                                inkDotColor = Color(strokeColor).copy(alpha = 0.65f)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.HIGHLIGHT) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.HIGHLIGHT)
-                                            }
-                                            ToolPill(Icons.Rounded.AutoFixNormal, strings.toolEraser, activeTool == EditorMainTool.ERASER) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.ERASER) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.ERASER)
-                                            }
-                                            ToolPill(WaraqVectors.SmartEraser, strings.toolSmartEraser, activeTool == EditorMainTool.SMART_ERASER) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.SMART_ERASER) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.SMART_ERASER)
-                                            }
-                                            ToolPill(WaraqVectors.LassoSelect, strings.toolLasso, activeTool == EditorMainTool.LASSO) {
-                                                showPenSubBar = false
-                                                viewModel.selectMainTool(EditorMainTool.LASSO)
-                                            }
-                                            ToolPill(Icons.Rounded.Category, strings.toolShapes, activeTool == EditorMainTool.SHAPES) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.SHAPES) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.SHAPES)
-                                            }
-                                            ToolPill(Icons.Rounded.TextFields, strings.toolText, activeTool == EditorMainTool.TEXT) {
-                                                showPenSubBar = false
-                                                viewModel.selectMainTool(EditorMainTool.TEXT)
-                                            }
-                                            ToolPill(WaraqVectors.StickyNoteFold, strings.toolComments, activeTool == EditorMainTool.COMMENTS) {
-                                                showPenSubBar = if (activeTool == EditorMainTool.COMMENTS) !showPenSubBar else true
-                                                viewModel.selectMainTool(EditorMainTool.COMMENTS)
-                                            }
-                                            ToolPill(Icons.Rounded.AddPhotoAlternate, strings.toolImage, false) {
-                                                imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                            }
-                                            ToolPill(WaraqVectors.SignatureFlourish, strings.toolSignature, false) {
-                                                showSignatureDialog = true
-                                            }
-                                            ToolPill(Icons.Rounded.TouchApp, strings.toolPointer, activeTool == EditorMainTool.POINTER) {
-                                                showPenSubBar = false
-                                                viewModel.selectMainTool(EditorMainTool.POINTER)
-                                            }
-                                            ToolPill(Icons.Rounded.PanTool, strings.toolHand, activeTool == EditorMainTool.HAND) {
-                                                showPenSubBar = false
-                                                viewModel.selectMainTool(EditorMainTool.HAND)
+                                                when (activeDockGroup) {
+                                                    "draw" -> {
+                                                        ToolPill(WaraqVectors.FountainNib, strings.toolPen, activeTool == EditorMainTool.PEN, Color(strokeColor)) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.PEN) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.PEN)
+                                                        }
+                                                        ToolPill(WaraqVectors.HighlighterTip, strings.toolHighlight, activeTool == EditorMainTool.HIGHLIGHT, Color(strokeColor).copy(alpha = 0.65f)) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.HIGHLIGHT) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.HIGHLIGHT)
+                                                        }
+                                                        ToolPill(Icons.Rounded.AutoFixNormal, strings.toolEraser, activeTool == EditorMainTool.ERASER) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.ERASER) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.ERASER)
+                                                        }
+                                                        ToolPill(WaraqVectors.SmartEraser, strings.toolSmartEraser, activeTool == EditorMainTool.SMART_ERASER) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.SMART_ERASER) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.SMART_ERASER)
+                                                        }
+                                                    }
+                                                    "edit" -> {
+                                                        ToolPill(WaraqVectors.LassoSelect, strings.toolLasso, activeTool == EditorMainTool.LASSO) {
+                                                            showPenSubBar = false
+                                                            viewModel.selectMainTool(EditorMainTool.LASSO)
+                                                        }
+                                                        ToolPill(Icons.Rounded.TouchApp, strings.toolPointer, activeTool == EditorMainTool.POINTER) {
+                                                            showPenSubBar = false
+                                                            viewModel.selectMainTool(EditorMainTool.POINTER)
+                                                        }
+                                                        ToolPill(Icons.Rounded.Category, strings.toolShapes, activeTool == EditorMainTool.SHAPES) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.SHAPES) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.SHAPES)
+                                                        }
+                                                        ToolPill(Icons.Rounded.TextFields, strings.toolText, activeTool == EditorMainTool.TEXT) {
+                                                            showPenSubBar = false
+                                                            viewModel.selectMainTool(EditorMainTool.TEXT)
+                                                        }
+                                                        ToolPill(WaraqVectors.StickyNoteFold, strings.toolComments, activeTool == EditorMainTool.COMMENTS) {
+                                                            showPenSubBar = if (activeTool == EditorMainTool.COMMENTS) !showPenSubBar else true
+                                                            viewModel.selectMainTool(EditorMainTool.COMMENTS)
+                                                        }
+                                                    }
+                                                    "insert" -> {
+                                                        ToolPill(Icons.Rounded.AddPhotoAlternate, strings.toolImage, false) {
+                                                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                                        }
+                                                        ToolPill(WaraqVectors.SignatureFlourish, strings.toolSignature, false) {
+                                                            showSignatureDialog = true
+                                                        }
+                                                    }
+                                                    else -> {
+                                                        ToolPill(Icons.Rounded.PanTool, strings.toolHand, activeTool == EditorMainTool.HAND) {
+                                                            showPenSubBar = false
+                                                            viewModel.selectMainTool(EditorMainTool.HAND)
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
