@@ -357,8 +357,7 @@ fun EditorScreen(
                                         }
                                     }
                                 ) {
-                                    Text(
-                                        androidx.compose.animation.AnimatedContent(
+                                    androidx.compose.animation.AnimatedContent(
                                             targetState = currentPageIndex,
                                             transitionSpec = { fadeIn() + slideInVertically { it / 3 } togetherWith fadeOut() + slideOutVertically { -it / 3 } },
                                             label = "current-page-indicator"
