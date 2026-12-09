@@ -211,8 +211,9 @@ class OcrAndImageEngine(private val context: Context) {
                     content {
                         image(scaled)
                         text(
-                            "Extract all visible text accurately from this document image, preserving Arabic and English text, " +
-                                "reading order, and table structure where present. Return ONLY the extracted text without commentary."
+                            "Transcribe ALL visible text in this document image, including handwritten notes, handwriting in Arabic and English, cursive writing, annotations, margin notes, and printed text. " +
+                                "Preserve the original language, spelling, reading order, line breaks, headings, numbers, and table structure as closely as possible. " +
+                                "If a handwritten word is uncertain, mark it as [غير واضح] rather than inventing text. Return ONLY the transcription without commentary."
                         )
                     }
                 )
