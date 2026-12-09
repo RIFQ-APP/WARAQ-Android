@@ -17,6 +17,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.Image
@@ -128,6 +129,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -275,6 +277,8 @@ fun EditorScreen(
     var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
     var showPenSubBar by remember { mutableStateOf(false) }
     var showPageSorterStrip by remember { mutableStateOf(false) }
+    var draggedPageIndex by remember { mutableIntStateOf(-1) }
+    var pageDragOffsetX by remember { mutableFloatStateOf(0f) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var zoomPan by remember { mutableStateOf(Offset.Zero) }
     val zoomTransformState = rememberTransformableState { zoomChange, panChange, _ ->
@@ -609,7 +613,31 @@ fun EditorScreen(
 
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier.clickable { viewModel.setCurrentPage(idx) }
+                                        modifier = Modifier
+                                            .pointerInput(idx, currentDoc.pageCount) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = {
+                                                        draggedPageIndex = idx
+                                                        pageDragOffsetX = 0f
+                                                    },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        pageDragOffsetX += dragAmount.x
+                                                    },
+                                                    onDragEnd = {
+                                                        val step = (pageDragOffsetX / 62.dp.toPx()).toInt()
+                                                        val target = (idx + step).coerceIn(0, currentDoc.pageCount - 1)
+                                                        if (step != 0) viewModel.movePageOrder(idx, target)
+                                                        draggedPageIndex = -1
+                                                        pageDragOffsetX = 0f
+                                                    },
+                                                    onDragCancel = {
+                                                        draggedPageIndex = -1
+                                                        pageDragOffsetX = 0f
+                                                    }
+                                                )
+                                            }
+                                            .clickable { viewModel.setCurrentPage(idx) }
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -617,7 +645,7 @@ fun EditorScreen(
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(Color.White)
                                                 .border(
-                                                    width = if (isCurrent) 2.2.dp else 1.dp,
+                                                    width = if (isCurrent || draggedPageIndex == idx) 2.6.dp else 1.dp,
                                                     color = if (isCurrent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
                                                     shape = RoundedCornerShape(8.dp)
                                                 ),
