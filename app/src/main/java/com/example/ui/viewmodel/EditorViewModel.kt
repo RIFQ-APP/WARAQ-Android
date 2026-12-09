@@ -222,6 +222,8 @@ class EditorViewModel(
 
     private val _isRecordingVoice = MutableStateFlow(false)
     val isRecordingVoice = _isRecordingVoice.asStateFlow()
+    // Keep the page captured at recording start, even if the user navigates before stopping.
+    private var voiceRecordingPageIndex: Int? = null
 
     private val _playingAudioId = MutableStateFlow<String?>(null)
     val playingAudioId = _playingAudioId.asStateFlow()
@@ -1244,27 +1246,43 @@ class EditorViewModel(
     }
 
     fun startVoiceNoteRecording() {
+        if (_isRecordingVoice.value) return
+        val pageAtStart = _currentPageIndex.value
         voiceRecorder.startRecording()
-            .onSuccess { _isRecordingVoice.value = true }
+            .onSuccess {
+                voiceRecordingPageIndex = pageAtStart
+                _isRecordingVoice.value = true
+            }
             .onFailure { _toastMessage.value = it.localizedMessage ?: "Audio recording failed" }
     }
 
     fun stopAndSaveVoiceNote(title: String) {
+        val pageForRecording = voiceRecordingPageIndex ?: _currentPageIndex.value
         val (file, durationMs) = voiceRecorder.stopRecording()
+        voiceRecordingPageIndex = null
         _isRecordingVoice.value = false
         if (file != null && file.exists()) {
+            if (durationMs < 500L || file.length() < 1024L) {
+                file.delete()
+                _toastMessage.value = if (settings.value.language.code == "ar") {
+                    "التسجيل قصير جدًا ولم يتم حفظه."
+                } else {
+                    "Recording was too short and was not saved."
+                }
+                return
+            }
             viewModelScope.launch {
                 repository.saveStudyNote(
                     docId = documentId,
-                    pageIndex = _currentPageIndex.value,
+                    pageIndex = pageForRecording,
                     chapterTitle = "",
-                    title = title.ifBlank { "Voice Note • P.${_currentPageIndex.value + 1}" },
+                    title = title.ifBlank { "Voice Note • P.${pageForRecording + 1}" },
                     content = "Audio note (${(durationMs / 1000).coerceAtLeast(1)}s)",
                     noteType = StudyNoteType.IMPORTANT,
                     audioPath = file.absolutePath,
                     audioDurationMs = durationMs
                 )
-                _toastMessage.value = "Voice note linked to page ${_currentPageIndex.value + 1}"
+                _toastMessage.value = "Voice note linked to page ${pageForRecording + 1}"
             }
         }
     }
