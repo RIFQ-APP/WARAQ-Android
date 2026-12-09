@@ -1842,7 +1842,8 @@ private fun EditorSubToolBar(
                         InkToolType.INK_PEN to strings.penInk,
                         InkToolType.FREEHAND to strings.penFreehand,
                         InkToolType.PENCIL to strings.penPencil,
-                        InkToolType.CRAYON to strings.penCrayon
+                        InkToolType.CRAYON to strings.penCrayon,
+                        InkToolType.CALLIGRAPHY to (if (LocalWaraqLanguage.current.code == "ar") "خط" else "Calligraphy")
                     )
                     tools.forEach { (t, label) ->
                         FilterChip(
