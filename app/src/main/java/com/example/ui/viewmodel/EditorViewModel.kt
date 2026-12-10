@@ -948,64 +948,6 @@ class EditorViewModel(
         }
     }
 
-    fun insertSignatureBitmap(pageIndex: Int, strokes: List<List<StrokePoint>>, colorArgb: Long) {
-        viewModelScope.launch {
-            val outFile = withContext(Dispatchers.IO) {
-                val bmp = Bitmap.createBitmap(640, 260, Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(bmp)
-                canvas.drawColor(android.graphics.Color.TRANSPARENT)
-                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = colorArgb.toInt()
-                    style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = 8f
-                    strokeCap = android.graphics.Paint.Cap.ROUND
-                    strokeJoin = android.graphics.Paint.Join.ROUND
-                }
-                strokes.forEach { pts ->
-                    if (pts.size > 1) {
-                        val path = android.graphics.Path()
-                        path.moveTo(pts.first().x * 640f, pts.first().y * 260f)
-                        for (i in 1 until pts.size) {
-                            path.lineTo(pts[i].x * 640f, pts[i].y * 260f)
-                        }
-                        canvas.drawPath(path, paint)
-                    }
-                }
-                val file = File(repository.overlaysDir, "sig_${UUID.randomUUID()}.png")
-                FileOutputStream(file).use { fos -> bmp.compress(Bitmap.CompressFormat.PNG, 100, fos) }
-                bmp.recycle()
-                file
-            }
-            updateItem(
-                pageIndex,
-                AnnotationItem(
-                    type = AnnotationItemType.SIGNATURE,
-                    x = 0.30f,
-                    y = 0.72f,
-                    width = 0.38f,
-                    height = 0.12f,
-                    imagePath = outFile.absolutePath
-                )
-            )
-        }
-    }
-
-    private fun applyPageAnnotations(pageIndex: Int, annotations: PageAnnotations) {
-        _annotationsByPage.update { it + (pageIndex to annotations) }
-        _hasUnsavedChanges.value = true
-        scheduleAutoSave(pageIndex, annotations)
-    }
-
-    private fun scheduleAutoSave(pageIndex: Int, annotations: PageAnnotations) {
-        autoSaveJob?.cancel()
-        val delayMs = (settings.value.autoSaveIntervalSec * 1000L).coerceIn(1500L, 15000L)
-        autoSaveJob = viewModelScope.launch {
-            delay(delayMs)
-            repository.savePageAnnotations(documentId, pageIndex, annotations)
-            _hasUnsavedChanges.value = false
-        }
-    }
-
     fun saveAllNow(versionLabel: String = "") {
         viewModelScope.launch {
             autoSaveJob?.cancel()
