@@ -389,8 +389,6 @@ object AnnotationCanvasRenderer {
                         this.typeface = if (item.bold) Typeface.create(typeface, Typeface.BOLD) else typeface
                     }
                     if (item.stickerKey == "TILED") {
-                        canvas.save()
-                        canvas.rotate(item.rotationDeg, rect.centerX(), rect.centerY())
                         val stepX = (paint.measureText(content) + w * 0.12f).coerceAtLeast(100f)
                         val stepY = (paint.textSize * 3.2f).coerceAtLeast(80f)
                         var y = -h
@@ -402,7 +400,6 @@ object AnnotationCanvasRenderer {
                             }
                             y += stepY
                         }
-                        canvas.restore()
                     } else {
                         canvas.drawText(content, rect.centerX(), rect.centerY(), paint)
                     }
