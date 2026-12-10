@@ -362,6 +362,7 @@ object AnnotationCanvasRenderer {
                 drawWrappedText(canvas, item.text, rect, item.colorArgb.toInt(), (w / 420f) * item.fontSizeSp, typeface)
             }
             AnnotationItemType.TEXT_BOX,
+            AnnotationItemType.WATERMARK,
             AnnotationItemType.DATE_STAMP,
             AnnotationItemType.HYPERLINK,
             AnnotationItemType.EDUCATIONAL_STICKER -> {
@@ -378,14 +379,42 @@ object AnnotationCanvasRenderer {
                 } else {
                     item.text
                 }
-                drawWrappedText(
-                    canvas,
-                    content,
-                    rect,
-                    item.colorArgb.toInt(),
-                    (w / 420f) * item.fontSizeSp,
-                    if (item.bold) Typeface.create(typeface, Typeface.BOLD) else typeface
-                )
+                if (item.type == AnnotationItemType.WATERMARK) {
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = item.colorArgb.toInt()
+                        alpha = (item.alpha * 255f).toInt().coerceIn(0, 255)
+                        textSize = (w / 420f * item.fontSizeSp).coerceIn(12f, 180f)
+                        textAlign = Paint.Align.CENTER
+                        this.typeface = if (item.bold) Typeface.create(typeface, Typeface.BOLD) else typeface
+                    }
+                    if (item.stickerKey == "TILED") {
+                        canvas.save()
+                        canvas.rotate(item.rotationDeg, rect.centerX(), rect.centerY())
+                        val stepX = (paint.measureText(content) + w * 0.12f).coerceAtLeast(100f)
+                        val stepY = (paint.textSize * 3.2f).coerceAtLeast(80f)
+                        var y = -h
+                        while (y < h * 2f) {
+                            var x = -w
+                            while (x < w * 2f) {
+                                canvas.drawText(content, x, y, paint)
+                                x += stepX
+                            }
+                            y += stepY
+                        }
+                        canvas.restore()
+                    } else {
+                        canvas.drawText(content, rect.centerX(), rect.centerY(), paint)
+                    }
+                } else {
+                    drawWrappedText(
+                        canvas,
+                        content,
+                        rect,
+                        item.colorArgb.toInt(),
+                        (w / 420f) * item.fontSizeSp,
+                        if (item.bold) Typeface.create(typeface, Typeface.BOLD) else typeface
+                    )
+                }
             }
             AnnotationItemType.IMAGE_OVERLAY,
             AnnotationItemType.SIGNATURE -> {
