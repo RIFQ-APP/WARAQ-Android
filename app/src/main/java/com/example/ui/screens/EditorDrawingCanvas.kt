@@ -851,7 +851,7 @@ fun ImageEnhanceAndInsertDialog(
             }.getOrElse { null }
         }
     }
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    androidx.compose.runtime.DisposableEffect(previewBmp) {
         onDispose { previewBmp?.recycle() }
     }
 
