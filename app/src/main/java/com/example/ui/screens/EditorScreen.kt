@@ -275,6 +275,7 @@ fun EditorScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showGoToPageDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    var showWatermarkDialog by remember { mutableStateOf(false) }
     var showLayersDrawer by remember { mutableStateOf(false) }
     var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
     var showPenSubBar by remember { mutableStateOf(false) }
@@ -1092,6 +1093,9 @@ fun EditorScreen(
                                                         ToolPill(Icons.Rounded.AddPhotoAlternate, strings.toolImage, false) {
                                                             imagePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/*"))
                                                         }
+                                                        ToolPill(Icons.Rounded.TextFields, "العلامة المائية", false) {
+                                                            showWatermarkDialog = true
+                                                        }
                                                     }
                                                     else -> {
                                                         ToolPill(Icons.Rounded.PanTool, strings.toolHand, activeTool == EditorMainTool.HAND) {
@@ -1280,6 +1284,25 @@ fun EditorScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showGoToPageDialog = false }) { Text(strings.cancel) }
+            }
+        )
+    }
+
+    if (showWatermarkDialog) {
+        WatermarkDialog(
+            pageCount = currentDoc.pageCount.coerceAtLeast(1),
+            onDismiss = { showWatermarkDialog = false },
+            onApply = { fromPage, toPage, text, color, size, opacity, rotation, tiled ->
+                viewModel.applyWatermarkToPages(
+                    fromPage..toPage,
+                    text,
+                    color,
+                    size,
+                    opacity,
+                    rotation,
+                    tiled
+                )
+                showWatermarkDialog = false
             }
         )
     }
@@ -2215,3 +2238,105 @@ private fun ToolPill(
         }
     }
 }
+
+@Composable
+private fun WatermarkDialog(
+    pageCount: Int,
+    onDismiss: () -> Unit,
+    onApply: (Int, Int, String, Long, Float, Float, Float, Boolean) -> Unit
+) {
+    var text by remember { mutableStateOf("") }
+    var color by remember { mutableStateOf(0x55334455L) }
+    var fontSize by remember { mutableFloatStateOf(34f) }
+    var opacity by remember { mutableFloatStateOf(0.22f) }
+    var rotation by remember { mutableFloatStateOf(-35f) }
+    var tiled by remember { mutableStateOf(true) }
+    var allPages by remember { mutableStateOf(true) }
+    var fromPage by remember { mutableStateOf("1") }
+    var toPage by remember { mutableStateOf(pageCount.toString()) }
+    val colors = listOf(0x55334455L, 0x55D32F2FL, 0x552563EBL, 0x550D9488L, 0x55A855F7L)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("العلامة المائية") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("النص") },
+                    placeholder = { Text("مثال: AHMED") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 3
+                )
+                Text("اللون", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    colors.forEach { c ->
+                        Surface(
+                            onClick = { color = c },
+                            shape = CircleShape,
+                            color = Color(c),
+                            modifier = Modifier.size(30.dp).border(
+                                if (color == c) 2.dp else 0.dp,
+                                MaterialTheme.colorScheme.primary,
+                                CircleShape
+                            )
+                        ) {}
+                    }
+                }
+                Text("حجم الخط: ${fontSize.toInt()}")
+                androidx.compose.material3.Slider(
+                    value = fontSize, onValueChange = { fontSize = it }, valueRange = 12f..90f
+                )
+                Text("الشفافية: ${(opacity * 100).toInt()}%")
+                androidx.compose.material3.Slider(
+                    value = opacity, onValueChange = { opacity = it }, valueRange = 0.04f..0.8f
+                )
+                Text("زاوية الميلان: ${rotation.toInt()}°")
+                androidx.compose.material3.Slider(
+                    value = rotation, onValueChange = { rotation = it }, valueRange = -90f..90f
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = tiled, onCheckedChange = { tiled = it })
+                    Text("تكرار العلامة داخل الصفحة")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = allPages, onCheckedChange = { allPages = it })
+                    Text("تطبيق على كل الصفحات")
+                }
+                if (!allPages) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = fromPage, onValueChange = { fromPage = it.filter(Char::isDigit).take(4) },
+                            label = { Text("من صفحة") }, modifier = Modifier.weight(1f), singleLine = true
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = toPage, onValueChange = { toPage = it.filter(Char::isDigit).take(4) },
+                            label = { Text("إلى صفحة") }, modifier = Modifier.weight(1f), singleLine = true
+                        )
+                    }
+                }
+                Text("ستظهر العلامة فوق محتوى الصفحات عند تصدير PDF.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = text.isNotBlank() && (allPages ||
+                    ((fromPage.toIntOrNull() ?: 0) in 1..pageCount &&
+                     (toPage.toIntOrNull() ?: 0) in (fromPage.toIntOrNull() ?: 1)..pageCount)),
+                onClick = {
+                    val from = if (allPages) 1 else fromPage.toInt()
+                    val to = if (allPages) pageCount else toPage.toInt()
+                    onApply(from - 1, to - 1, text.trim(), color, fontSize, opacity, rotation, tiled)
+                }
+            ) { Text("تطبيق") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+    )
+}
+
