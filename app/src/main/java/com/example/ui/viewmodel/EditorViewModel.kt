@@ -1014,6 +1014,22 @@ class EditorViewModel(
         }
     }
 
+    private fun applyPageAnnotations(pageIndex: Int, annotations: PageAnnotations) {
+        _annotationsByPage.update { it + (pageIndex to annotations) }
+        _hasUnsavedChanges.value = true
+        scheduleAutoSave(pageIndex, annotations)
+    }
+
+    private fun scheduleAutoSave(pageIndex: Int, annotations: PageAnnotations) {
+        autoSaveJob?.cancel()
+        val delayMs = (settings.value.autoSaveIntervalSec * 1000L).coerceIn(1500L, 15000L)
+        autoSaveJob = viewModelScope.launch {
+            delay(delayMs)
+            repository.savePageAnnotations(documentId, pageIndex, annotations)
+            _hasUnsavedChanges.value = false
+        }
+    }
+
     fun saveAllNow(versionLabel: String = "") {
         viewModelScope.launch {
             autoSaveJob?.cancel()
