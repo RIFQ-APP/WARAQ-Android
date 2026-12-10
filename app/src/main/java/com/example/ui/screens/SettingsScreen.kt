@@ -101,7 +101,6 @@ fun SettingsScreen(
     }
 
     var showWipeConfirm by remember { mutableStateOf(false) }
-    var editShortcutAction by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -312,32 +311,6 @@ fun SettingsScreen(
             }
         }
 
-        // Keyboard Shortcuts
-        item {
-            SettingsCard(
-                title = if (isAr) "اختصارات لوحة المفاتيح" else "Keyboard Shortcuts",
-                icon = Icons.Rounded.Keyboard,
-                accent = Color(0xFF4338CA)
-            ) {
-                settings.keyboardShortcuts.forEach { (action, binding) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { editShortcutAction = action }
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(action, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            binding,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        }
-
         // AI & Privacy
         item {
             SettingsCard(
@@ -494,22 +467,7 @@ fun SettingsScreen(
         )
     }
 
-    editShortcutAction?.let { action ->
-        var binding by remember(action) { mutableStateOf(settings.keyboardShortcuts[action].orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { editShortcutAction = null },
-            title = { Text("Shortcut: $action") },
-            text = {
-                OutlinedTextField(value = binding, onValueChange = { binding = it }, singleLine = true)
-            },
-            confirmButton = {
-                Button(onClick = { viewModel.updateShortcut(action, binding); editShortcutAction = null }) {
-                    Text(strings.confirm)
-                }
-            },
-            dismissButton = { TextButton(onClick = { editShortcutAction = null }) { Text(strings.cancel) } }
-        )
-    }
+
 }
 
 @Composable
