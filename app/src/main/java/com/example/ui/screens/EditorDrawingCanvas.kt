@@ -821,11 +821,13 @@ fun ImageEnhanceAndInsertDialog(
     var filter by remember { mutableStateOf(DocumentFilterMode.ORIGINAL) }
     var rotation by remember { mutableFloatStateOf(0f) }
     var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
+    var previewFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(imageUri, filter, rotation) {
         previewBmp?.recycle()
         previewBmp = null
-        previewBmp = withContext(Dispatchers.IO) {
+        previewFailed = false
+        val decoded = withContext(Dispatchers.IO) {
             runCatching {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(imageUri)?.use {
@@ -850,6 +852,8 @@ fun ImageEnhanceAndInsertDialog(
                 filtered
             }.getOrElse { null }
         }
+        previewBmp = decoded
+        previewFailed = decoded == null
     }
     androidx.compose.runtime.DisposableEffect(previewBmp) {
         onDispose { previewBmp?.recycle() }
@@ -875,7 +879,11 @@ fun ImageEnhanceAndInsertDialog(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
-                    } ?: CircularProgressIndicator()
+                    } ?: if (previewFailed) {
+                        Text("تعذر تحميل الصورة. جرّب صورة أخرى.")
+                    } else {
+                        CircularProgressIndicator()
+                    }
                 }
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
