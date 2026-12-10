@@ -153,14 +153,37 @@ class EditorViewModel(
     private val _activeCommentKind = MutableStateFlow(EditorCommentKind.STICKY_NOTE)
     val activeCommentKind = _activeCommentKind.asStateFlow()
 
-    private val _strokeColor = MutableStateFlow(0xFF181B22L)
+    private val toolStylePrefs = appContext.getSharedPreferences("waraq_tool_styles", Context.MODE_PRIVATE)
+    private val _strokeColor = MutableStateFlow(toolStylePrefs.getLong("PEN:INK_PEN:color", 0xFF181B22L))
     val strokeColor = _strokeColor.asStateFlow()
 
-    private val _strokeWidth = MutableStateFlow(0.005f)
+    private val _strokeWidth = MutableStateFlow(toolStylePrefs.getFloat("PEN:INK_PEN:width", 0.005f))
     val strokeWidth = _strokeWidth.asStateFlow()
 
-    private val _strokeAlpha = MutableStateFlow(1.0f)
+    private val _strokeAlpha = MutableStateFlow(toolStylePrefs.getFloat("PEN:INK_PEN:alpha", 1.0f))
     val strokeAlpha = _strokeAlpha.asStateFlow()
+
+    private fun currentToolStyleKey(): String = when (_activeTool.value) {
+        EditorMainTool.PEN -> "PEN:${_activeInkTool.value.name}"
+        EditorMainTool.HIGHLIGHT -> "HIGHLIGHT:${_activeInkTool.value.name}"
+        EditorMainTool.SHAPES -> "SHAPE:${_activeShape.value.name}"
+        else -> _activeTool.value.name
+    }
+
+    private fun persistCurrentToolStyle() {
+        val key = currentToolStyleKey()
+        toolStylePrefs.edit()
+            .putLong("$key:color", _strokeColor.value)
+            .putFloat("$key:width", _strokeWidth.value)
+            .putFloat("$key:alpha", _strokeAlpha.value)
+            .apply()
+    }
+
+    private fun restoreToolStyle(key: String) {
+        _strokeColor.value = toolStylePrefs.getLong("$key:color", 0xFF181B22L)
+        _strokeWidth.value = toolStylePrefs.getFloat("$key:width", 0.005f).coerceIn(0.0015f, 0.03f)
+        _strokeAlpha.value = toolStylePrefs.getFloat("$key:alpha", 1.0f).coerceIn(0.15f, 1.0f)
+    }
 
     private val _paperStyle = MutableStateFlow(PaperBackgroundStyle.BLANK)
     val paperStyle = _paperStyle.asStateFlow()
@@ -386,6 +409,7 @@ class EditorViewModel(
     }
 
     fun selectMainTool(tool: EditorMainTool) {
+        persistCurrentToolStyle()
         if (tool != EditorMainTool.HAND) {
             _isEditMode.value = true
             lastToolBeforeReadMode = tool
@@ -394,20 +418,25 @@ class EditorViewModel(
             _lassoSelection.value = null
         }
         _activeTool.value = tool
+        restoreToolStyle(currentToolStyleKey())
     }
 
     fun selectInkTool(tool: InkToolType) {
+        persistCurrentToolStyle()
         _isEditMode.value = true
         _activeInkTool.value = tool
         _activeTool.value = if (tool == InkToolType.HIGHLIGHTER) EditorMainTool.HIGHLIGHT else EditorMainTool.PEN
         lastToolBeforeReadMode = _activeTool.value
+        restoreToolStyle(currentToolStyleKey())
     }
 
     fun selectShape(shape: EditorShapeKind) {
+        persistCurrentToolStyle()
         _isEditMode.value = true
         _activeShape.value = shape
         _activeTool.value = EditorMainTool.SHAPES
         lastToolBeforeReadMode = EditorMainTool.SHAPES
+        restoreToolStyle(currentToolStyleKey())
     }
 
     fun selectTextMark(mark: EditorTextMarkKind) {
@@ -424,9 +453,9 @@ class EditorViewModel(
         lastToolBeforeReadMode = EditorMainTool.COMMENTS
     }
 
-    fun setColor(argb: Long) { _strokeColor.value = argb }
-    fun setWidth(norm: Float) { _strokeWidth.value = norm.coerceIn(0.0015f, 0.03f) }
-    fun setAlpha(alpha: Float) { _strokeAlpha.value = alpha.coerceIn(0.15f, 1.0f) }
+    fun setColor(argb: Long) { _strokeColor.value = argb; persistCurrentToolStyle() }
+    fun setWidth(norm: Float) { _strokeWidth.value = norm.coerceIn(0.0015f, 0.03f); persistCurrentToolStyle() }
+    fun setAlpha(alpha: Float) { _strokeAlpha.value = alpha.coerceIn(0.15f, 1.0f); persistCurrentToolStyle() }
     fun setPageViewMode(mode: PageViewMode) { _pageViewMode.value = mode }
     fun toggleFocusMode() { _focusMode.value = !_focusMode.value }
     fun toggleNightMode() { _nightMode.value = !_nightMode.value }
