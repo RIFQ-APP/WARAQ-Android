@@ -751,6 +751,42 @@ class EditorViewModel(
         applyPageAnnotations(pageIndex, before.copy(items = before.items.filterNot { it.id == itemId }))
     }
 
+    fun applyWatermarkToPages(
+        pageIndices: IntRange,
+        text: String,
+        colorArgb: Long,
+        fontSizeSp: Float,
+        opacity: Float,
+        rotationDeg: Float,
+        tiled: Boolean
+    ) {
+        val value = text.trim()
+        if (value.isEmpty()) {
+            _toastMessage.value = "اكتب نص العلامة المائية أولاً"
+            return
+        }
+        pageIndices.forEach { pageIndex ->
+            if (pageIndex !in 0 until (_document.value?.pageCount ?: 0)) return@forEach
+            updateItem(
+                pageIndex,
+                AnnotationItem(
+                    type = AnnotationItemType.WATERMARK,
+                    x = 0.08f,
+                    y = 0.08f,
+                    width = 0.84f,
+                    height = 0.84f,
+                    colorArgb = colorArgb,
+                    alpha = opacity.coerceIn(0.03f, 1f),
+                    rotationDeg = rotationDeg.coerceIn(-90f, 90f),
+                    text = value,
+                    fontSizeSp = fontSizeSp.coerceIn(8f, 120f),
+                    stickerKey = if (tiled) "TILED" else "SINGLE"
+                )
+            )
+        }
+        _toastMessage.value = "تمت إضافة العلامة المائية"
+    }
+
     fun addShapeOrMarkFromDrag(pageIndex: Int, startX: Float, startY: Float, endX: Float, endY: Float) {
         if (!_isEditMode.value) return
         if (_activeTool.value == EditorMainTool.SHAPES && _activeShape.value == EditorShapeKind.LINE) {
