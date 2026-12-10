@@ -46,7 +46,7 @@ data class WaraqSettings(
         0xFF0D9488L
     ),
     val redactMetadataOnShare: Boolean = false
-}
+)
 
 class SettingsStore(private val context: Context) {
     private object Keys {
