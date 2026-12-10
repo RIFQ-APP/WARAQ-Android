@@ -263,7 +263,20 @@ object AnnotationCanvasRenderer {
             }
             AnnotationItemType.RECTANGLE -> canvas.drawRect(rect, strokePaint)
             AnnotationItemType.OVAL -> canvas.drawOval(rect, strokePaint)
-            AnnotationItemType.LINE -> canvas.drawLine(rect.left, rect.top, rect.right, rect.bottom, strokePaint)
+            AnnotationItemType.LINE -> {
+                val endpoints = item.text.split(",").mapNotNull { it.toFloatOrNull() }
+                if (endpoints.size == 4) {
+                    canvas.drawLine(
+                        rect.left + rect.width() * endpoints[0].coerceIn(0f, 1f),
+                        rect.top + rect.height() * endpoints[1].coerceIn(0f, 1f),
+                        rect.left + rect.width() * endpoints[2].coerceIn(0f, 1f),
+                        rect.top + rect.height() * endpoints[3].coerceIn(0f, 1f),
+                        strokePaint
+                    )
+                } else {
+                    canvas.drawLine(rect.left, rect.top, rect.right, rect.bottom, strokePaint)
+                }
+            }
             AnnotationItemType.ARROW -> {
                 canvas.drawLine(rect.left, rect.centerY(), rect.right, rect.centerY(), strokePaint)
                 val angle = atan2(0.0, (rect.right - rect.left).toDouble())
