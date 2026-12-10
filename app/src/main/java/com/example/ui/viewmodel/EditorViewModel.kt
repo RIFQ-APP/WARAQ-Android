@@ -766,7 +766,7 @@ class EditorViewModel(
             return
         }
         pageIndices.forEach { pageIndex ->
-            if (pageIndex !in 0 until (_document.value?.pageCount ?: 0)) return@forEach
+            if (pageIndex !in 0 until (document.value?.pageCount ?: 0)) return@forEach
             updateItem(
                 pageIndex,
                 AnnotationItem(
