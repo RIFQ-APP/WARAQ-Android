@@ -751,6 +751,45 @@ class EditorViewModel(
         applyPageAnnotations(pageIndex, before.copy(items = before.items.filterNot { it.id == itemId }))
     }
 
+    fun addShapeOrMarkFromDrag(pageIndex: Int, startX: Float, startY: Float, endX: Float, endY: Float) {
+        if (!_isEditMode.value) return
+        if (_activeTool.value == EditorMainTool.SHAPES && _activeShape.value == EditorShapeKind.LINE) {
+            val left = minOf(startX, endX)
+            val top = minOf(startY, endY)
+            val width = (kotlin.math.abs(endX - startX)).coerceAtLeast(0.001f)
+            val height = (kotlin.math.abs(endY - startY)).coerceAtLeast(0.001f)
+            val item = AnnotationItem(
+                type = AnnotationItemType.LINE,
+                x = left,
+                y = top,
+                width = width,
+                height = height,
+                // Store both endpoints relative to the normalized bounding box. This preserves
+                // negative-slope lines and remains stable when the item is moved or zoomed.
+                text = listOf(
+                    ((startX - left) / width).toString(),
+                    ((startY - top) / height).toString(),
+                    ((endX - left) / width).toString(),
+                    ((endY - top) / height).toString()
+                ).joinToString(","),
+                colorArgb = _strokeColor.value,
+                strokeWidthNorm = _strokeWidth.value,
+                alpha = _strokeAlpha.value
+            )
+            updateItem(pageIndex, item)
+            return
+        }
+        val width = kotlin.math.abs(endX - startX)
+        val height = kotlin.math.abs(endY - startY)
+        addShapeOrMarkAt(
+            pageIndex,
+            (startX + endX) / 2f,
+            (startY + endY) / 2f,
+            width.coerceAtLeast(0.025f),
+            height.coerceAtLeast(0.02f)
+        )
+    }
+
     fun addShapeOrMarkAt(pageIndex: Int, nx: Float, ny: Float, requestedWidth: Float = 0f, requestedHeight: Float = 0f) {
         if (!_isEditMode.value) return
         val item = when (_activeTool.value) {
