@@ -377,7 +377,21 @@ object AnnotationCanvasRenderer {
             AnnotationItemType.IMAGE_OVERLAY,
             AnnotationItemType.SIGNATURE -> {
                 if (item.imagePath.isNotBlank() && File(item.imagePath).exists()) {
-                    val bmp = BitmapFactory.decodeFile(item.imagePath)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(item.imagePath, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / sample > 2200 || bounds.outHeight / sample > 2200 ||
+                        (bounds.outWidth / sample.toLong()) * (bounds.outHeight / sample.toLong()) > 4_000_000L
+                    ) sample *= 2
+                    val bmp = runCatching {
+                        BitmapFactory.decodeFile(
+                            item.imagePath,
+                            BitmapFactory.Options().apply {
+                                inSampleSize = sample
+                                inPreferredConfig = Bitmap.Config.RGB_565
+                            }
+                        )
+                    }.getOrNull()
                     if (bmp != null) {
                         canvas.drawBitmap(bmp, null, rect, null)
                         bmp.recycle()
