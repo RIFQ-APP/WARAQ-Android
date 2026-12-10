@@ -913,15 +913,36 @@ fun ImageEnhanceAndInsertDialog(
     var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(imageUri, filter, rotation) {
+        previewBmp?.recycle()
+        previewBmp = null
         previewBmp = withContext(Dispatchers.IO) {
-            val orig = context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) }
-                ?: return@withContext null
-            val rotated = ocrEngine.cropAndRotateBitmap(orig, null, rotation)
-            val filtered = ocrEngine.applyDocumentFilter(rotated, filter)
-            if (rotated !== orig && rotated !== filtered) rotated.recycle()
-            orig.recycle()
-            filtered
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(imageUri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                }
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "تعذر قراءة الصورة" }
+                var sample = 1
+                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800 ||
+                    (bounds.outWidth / sample.toLong()) * (bounds.outHeight / sample.toLong()) > 3_200_000L
+                ) sample *= 2
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                val orig = context.contentResolver.openInputStream(imageUri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)
+                } ?: error("تعذر فتح الصورة")
+                val rotated = ocrEngine.cropAndRotateBitmap(orig, null, rotation)
+                val filtered = ocrEngine.applyDocumentFilter(rotated, filter)
+                if (rotated !== orig && rotated !== filtered) rotated.recycle()
+                if (orig !== filtered) orig.recycle()
+                filtered
+            }.getOrElse { null }
         }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { previewBmp?.recycle() }
     }
 
     AlertDialog(
