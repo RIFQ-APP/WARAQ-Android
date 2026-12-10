@@ -855,21 +855,41 @@ class EditorViewModel(
             try {
                 val savedFile = withContext(Dispatchers.IO) {
                     val rawFile = repository.copyUriToOverlays(uri)
-                    if (filter == DocumentFilterMode.ORIGINAL && rotationDeg == 0f) {
-                        rawFile
-                    } else {
-                        val orig = BitmapFactory.decodeFile(rawFile.absolutePath)
-                        if (orig != null) {
+                    // Decode with a bounded sample size. Decoding the original image directly
+                    // can allocate hundreds of MB for modern phone photos and terminate the app.
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(rawFile.absolutePath, bounds)
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Unsupported or unreadable image" }
+                    var sample = 1
+                    while (bounds.outWidth / sample > 2400 || bounds.outHeight / sample > 2400 ||
+                        (bounds.outWidth / sample.toLong()) * (bounds.outHeight / sample.toLong()) > 4_500_000L
+                    ) sample *= 2
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    val orig = BitmapFactory.decodeFile(rawFile.absolutePath, options)
+                        ?: error("Unable to decode selected image")
+                    try {
+                        if (filter == DocumentFilterMode.ORIGINAL && rotationDeg == 0f) {
+                            // Keep the original bytes for the overlay; rendering is sampled separately.
+                            rawFile
+                        } else {
                             val rotated = ocrEngine.cropAndRotateBitmap(orig, null, rotationDeg)
                             val filtered = ocrEngine.applyDocumentFilter(rotated, filter)
-                            FileOutputStream(rawFile).use { fos ->
-                                filtered.compress(Bitmap.CompressFormat.PNG, 92, fos)
+                            val processedFile = File(rawFile.parentFile, "processed_${rawFile.nameWithoutExtension}.png")
+                            FileOutputStream(processedFile).use { fos ->
+                                check(filtered.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                                    "Unable to write processed image"
+                                }
+                                fos.fd.sync()
                             }
-                            if (filtered !== orig) filtered.recycle()
+                            if (filtered !== orig && filtered !== rotated) filtered.recycle()
                             if (rotated !== orig) rotated.recycle()
-                            orig.recycle()
+                            processedFile
                         }
-                        rawFile
+                    } finally {
+                        if (!orig.isRecycled) orig.recycle()
                     }
                 }
                 updateItem(
