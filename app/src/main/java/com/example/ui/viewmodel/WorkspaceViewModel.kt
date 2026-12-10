@@ -786,7 +786,6 @@ class WorkspaceViewModel @JvmOverloads constructor(
     fun setRedactMetadata(redact: Boolean) { viewModelScope.launch { settingsStore.setRedactMetadataOnShare(redact) } }
     fun setPenColors(colors: List<Long>) { viewModelScope.launch { settingsStore.setPenColors(colors) } }
     fun setStylusPressureSensitivity(v: Float) { viewModelScope.launch { settingsStore.setStylusPressureSensitivity(v) } }
-    fun updateShortcut(action: String, binding: String) { viewModelScope.launch { settingsStore.updateShortcut(action, binding) } }
 
     fun wipeAllLocalData() {
         viewModelScope.launch {
