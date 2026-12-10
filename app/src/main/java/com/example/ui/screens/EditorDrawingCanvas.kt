@@ -425,12 +425,7 @@ fun InteractivePdfPageSurface(
                                         val width = kotlin.math.abs(end.x - start.x)
                                         val height = kotlin.math.abs(end.y - start.y)
                                         if (width > 0.015f || height > 0.015f) {
-                                            onAddShapeOrMarkAt(
-                                                (start.x + end.x) / 2f,
-                                                (start.y + end.y) / 2f,
-                                                width.coerceAtLeast(0.025f),
-                                                height.coerceAtLeast(0.02f)
-                                            )
+                                            onAddShapeOrMarkAt(start.x, start.y, end.x, end.y)
                                         }
                                     }
                                 }
