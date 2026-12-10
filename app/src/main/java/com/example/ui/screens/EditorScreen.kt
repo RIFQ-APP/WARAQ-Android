@@ -2310,6 +2310,33 @@ private fun WatermarkDialog(
                         ) {}
                     }
                 }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(104.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (tiled && text.isNotBlank()) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                repeat(3) {
+                                    Text(
+                                        text = "$text   $text",
+                                        color = Color(color).copy(alpha = opacity),
+                                        fontSize = (fontSize * 0.42f).coerceIn(8f, 24f).let { it.sp },
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = text.ifBlank { "AHMED" },
+                                color = Color(color).copy(alpha = opacity),
+                                fontSize = fontSize.coerceIn(12f, 42f).sp,
+                                modifier = Modifier.graphicsLayer(rotationZ = rotation)
+                            )
+                        }
+                    }
+                }
                 Text("حجم الخط: ${fontSize.toInt()}")
                 androidx.compose.material3.Slider(
                     value = fontSize, onValueChange = { fontSize = it }, valueRange = 12f..90f
