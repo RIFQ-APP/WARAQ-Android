@@ -990,6 +990,7 @@ class EditorViewModel(
                             }
                             if (filtered !== orig && filtered !== rotated) filtered.recycle()
                             if (rotated !== orig) rotated.recycle()
+                            rawFile.delete()
                             processedFile
                         }
                     } finally {
