@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.content.pm.PackageManager
@@ -331,7 +333,11 @@ fun EditorScreen(
     }
 
     androidx.compose.runtime.DisposableEffect(focusMode) {
-        val activity = context as? Activity
+        var baseContext: Context = context
+        while (baseContext is ContextWrapper && baseContext !is Activity) {
+            baseContext = baseContext.baseContext
+        }
+        val activity = baseContext as? Activity
         val window = activity?.window
         val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
         if (focusMode) {
