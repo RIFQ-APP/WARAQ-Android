@@ -811,7 +811,7 @@ fun EditorScreen(
                             onMoveActiveLasso = viewModel::moveActiveLassoSelection,
                             onUpdateItem = viewModel::updateItem,
                             onDeleteItem = viewModel::deleteItem,
-                            onAddShapeOrMarkAt = { sx, sy, ex, ey -> viewModel.addShapeOrMarkFromDrag(currentPageIndex, sx, sy, ex, ey) },
+                            onAddShapeOrMarkAt = { pageIdx, sx, sy, ex, ey -> viewModel.addShapeOrMarkFromDrag(pageIdx, sx, sy, ex, ey) },
                             onAddCommentElement = viewModel::addCommentOrElement
                         )
 
