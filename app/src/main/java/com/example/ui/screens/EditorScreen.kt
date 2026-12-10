@@ -274,7 +274,6 @@ fun EditorScreen(
     var activePanel by remember { mutableStateOf<EditorPanelTab?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showGoToPageDialog by remember { mutableStateOf(false) }
-    var showSignatureDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showLayersDrawer by remember { mutableStateOf(false) }
     var pendingImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -292,10 +291,20 @@ fun EditorScreen(
     }
     var readerFontSizeSp by remember { mutableFloatStateOf(17f) }
 
+    // SAF grants access to the selected image without broad storage permissions.
+    // It also exposes images from both gallery providers and file managers.
     val imagePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) pendingImageUri = uri
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            pendingImageUri = uri
+        }
     }
 
     val audioPermLauncher = rememberLauncherForActivityResult(
@@ -1081,10 +1090,7 @@ fun EditorScreen(
                                                     }
                                                     "insert" -> {
                                                         ToolPill(Icons.Rounded.AddPhotoAlternate, strings.toolImage, false) {
-                                                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                                        }
-                                                        ToolPill(WaraqVectors.SignatureFlourish, strings.toolSignature, false) {
-                                                            showSignatureDialog = true
+                                                            imagePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/*"))
                                                         }
                                                     }
                                                     else -> {
@@ -1274,17 +1280,6 @@ fun EditorScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showGoToPageDialog = false }) { Text(strings.cancel) }
-            }
-        )
-    }
-
-    if (showSignatureDialog) {
-        SignaturePadDialog(
-            strokeColor = strokeColor,
-            onDismiss = { showSignatureDialog = false },
-            onSaveSignature = { strokes ->
-                showSignatureDialog = false
-                viewModel.insertSignatureBitmap(currentPageIndex, strokes, strokeColor)
             }
         )
     }
