@@ -45,22 +45,7 @@ data class WaraqSettings(
         0xFFF97316L,
         0xFF0D9488L
     ),
-    val redactMetadataOnShare: Boolean = false,
-    val keyboardShortcuts: Map<String, String> = defaultShortcuts()
-) {
-    companion object {
-        fun defaultShortcuts(): Map<String, String> = mapOf(
-            "undo" to "Ctrl+Z",
-            "redo" to "Ctrl+Y",
-            "save" to "Ctrl+S",
-            "search" to "Ctrl+F",
-            "pen" to "P",
-            "highlighter" to "H",
-            "eraser" to "E",
-            "next_page" to "Right / PageDown",
-            "prev_page" to "Left / PageUp"
-        )
-    }
+    val redactMetadataOnShare: Boolean = false
 }
 
 class SettingsStore(private val context: Context) {
@@ -78,7 +63,6 @@ class SettingsStore(private val context: Context) {
         val PEN_COLORS = stringPreferencesKey("pen_colors")
         val FAVORITE_COLORS = stringPreferencesKey("favorite_colors")
         val REDACT_METADATA = booleanPreferencesKey("redact_metadata")
-        val SHORTCUTS = stringPreferencesKey("shortcuts")
     }
 
     val settings: Flow<WaraqSettings> = context.waraqDataStore.data.map { prefs ->
@@ -95,17 +79,7 @@ class SettingsStore(private val context: Context) {
         } else {
             WaraqSettings().favoriteColors
         }
-        val shortcutsRaw = prefs[Keys.SHORTCUTS]
-        val shortcuts = if (!shortcutsRaw.isNullOrBlank()) {
-            runCatching {
-                val obj = JSONObject(shortcutsRaw)
-                val map = mutableMapOf<String, String>()
-                obj.keys().forEach { k -> map[k] = obj.optString(k) }
-                map
-            }.getOrElse { WaraqSettings.defaultShortcuts() }
-        } else {
-            WaraqSettings.defaultShortcuts()
-        }
+
 
         WaraqSettings(
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE]),
@@ -120,8 +94,7 @@ class SettingsStore(private val context: Context) {
             stylusPressureSensitivity = (prefs[Keys.STYLUS_SENSITIVITY] ?: 1.0f).coerceIn(0.3f, 1.8f),
             penColors = colors,
             favoriteColors = favColors,
-            redactMetadataOnShare = prefs[Keys.REDACT_METADATA] ?: false,
-            keyboardShortcuts = shortcuts
+            redactMetadataOnShare = prefs[Keys.REDACT_METADATA] ?: false
         )
     }
 
@@ -184,14 +157,6 @@ class SettingsStore(private val context: Context) {
         context.waraqDataStore.edit { it[Keys.REDACT_METADATA] = redact }
     }
 
-    suspend fun updateShortcut(action: String, binding: String) {
-        val current = settings.first().keyboardShortcuts.toMutableMap()
-        current[action] = binding
-        val json = JSONObject()
-        current.forEach { (k, v) -> json.put(k, v) }
-        context.waraqDataStore.edit { it[Keys.SHORTCUTS] = json.toString() }
-    }
-
     suspend fun exportSettingsJson(): String {
         val s = settings.first()
         return JSONObject().apply {
@@ -208,7 +173,6 @@ class SettingsStore(private val context: Context) {
             put("redactMetadataOnShare", s.redactMetadataOnShare)
             put("penColors", JSONArray(s.penColors))
             put("favoriteColors", JSONArray(s.favoriteColors))
-            put("keyboardShortcuts", JSONObject(s.keyboardShortcuts))
         }.toString(2)
     }
 
@@ -230,9 +194,7 @@ class SettingsStore(private val context: Context) {
         } else {
             WaraqSettings().favoriteColors
         }
-        val shortcutsObj = obj.optJSONObject("keyboardShortcuts")
-        val shortcutsMap = mutableMapOf<String, String>()
-        shortcutsObj?.keys()?.forEach { k -> shortcutsMap[k] = shortcutsObj.optString(k) }
+
 
         context.waraqDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = lang.code
@@ -248,9 +210,7 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.PEN_COLORS] = colors.joinToString(",")
             prefs[Keys.FAVORITE_COLORS] = favColors.joinToString(",")
             prefs[Keys.REDACT_METADATA] = obj.optBoolean("redactMetadataOnShare", false)
-            if (shortcutsMap.isNotEmpty()) {
-                prefs[Keys.SHORTCUTS] = JSONObject(shortcutsMap as Map<*, *>).toString()
-            }
+
         }
     }
 }
