@@ -44,7 +44,8 @@ enum class AnnotationItemType {
     DATE_STAMP,
     HYPERLINK,
     CHECKBOX,
-    ORIGINAL_TEXT_EDIT
+    ORIGINAL_TEXT_EDIT,
+    WATERMARK
 }
 
 data class AnnotationItem(
